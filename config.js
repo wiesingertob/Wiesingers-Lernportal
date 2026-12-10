@@ -5,6 +5,6 @@
 // NIEMALS den "secret" oder "service_role" Schlüssel eintragen!
 
 window.PORTAL_CONFIG = {
-  url: "HIER_PROJECT_URL_EINTRAGEN",
-  key: "HIER_PUBLISHABLE_KEY_EINTRAGEN"
+  url: "https://wkhtedjqsceygbpzgugb.supabase.co",
+  key: "sb_publishable_UfgKxEc2pNb9tShI4TuALg_8-GXaTs2"
 };
