@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Der Kreistresor – Rettet das Planetarium</title>
+<meta name="claude:search" content="Interaktives Escape-Spiel zur Kreisrechnung für eine Abschlussstunde Mathematik. Teams reparieren in fünf Räumen ein mechanisches Planetarium: Umfang, Flächeninhalt, Kreisteile, Sektor und Bogen, zusammengesetzte Figur. Eine Tafelansicht zeigt einen Grundriss, auf dem sich die Teamnamen bewegen, Hilfe-Signale und verdeckte Lösungen. Dunkles Sternenhimmel-Design mit Kupfer und Gold.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Escape-Spiel für 14-Jährige, klar und kurz, ein bisschen geheimnisvoll.
+   IDEA: Die Werkbank eines alten Planetariums – Messwerkzeuge, Baupläne mit Maßlinien.
+   PICTURE: In jedem Raum ein großes, bedienbares Bauteil (Rad, Schieblehre, Blende, Projektor, Deckel).
+   COLOUR and TYPE: Nachthimmel-Aubergine, Kupfer für Flächen, Cyan für Licht und Längen, Gold für Maße; Saira Condensed + Atkinson Hyperlegible.
+   LAYOUT: Bauteil links groß, Aufgaben rechts; Tafel als Grundriss mit fünf Räumen und Sternensaal. */
+:root{color-scheme:dark;--bg:#16111d;--bg2:#1f1828;--card:#281f33;--line:#443759;--ink:#f4efe8;--mut:#c2b7cd;--cu:#ec8b5c;--cy:#7fd6f2;--au:#f2c46b;--bad:#ff9d90;--metal:#5d4e72}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer;color:inherit}
+.btn{min-height:44px;padding:8px 18px;border-radius:10px;border:2px solid var(--cu);background:var(--cu);color:#1d1009;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+input,select{font:inherit;font-size:18px;min-height:44px;padding:6px 10px;border-radius:8px;border:2px solid var(--line);background:#110c17;color:var(--ink)}
+:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap;padding:10px max(4vw,16px);background:var(--bg2);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.brand h1{font-size:28px;letter-spacing:.01em}.brand small{display:block;color:var(--mut);font-size:14px}
+.nav{display:flex;gap:6px}.nav a{color:var(--mut);text-decoration:none;padding:9px 14px;border-radius:9px;min-height:44px;display:inline-flex;align-items:center}
+.nav a.on{color:var(--ink);background:var(--card)}
+.pill{font-size:14px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.pill.ok{color:var(--cy);border-color:var(--cy)}.pill.warn{color:var(--bad);border-color:var(--bad)}
+</style>
+<header class="top">
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#ec8b5c" stroke-width="3"/><path d="M20 3v34M3 20h34" stroke="#f2c46b" stroke-width="1.5"/><circle cx="20" cy="20" r="5" fill="#7fd6f2"/></svg>
+    <div><h1>Der Kreistresor</h1><small>Rettet das Planetarium</small></div>
+  </div>
+  <span id="sync" class="pill">Speicher wird geprüft …</span>
+  <nav class="nav"><a href="../">Lernportal</a><a href="#spiel" id="navTeam">Team</a><a href="#lehrkraft" id="navTeacher" hidden>Lehrkraft / Tafel</a></nav>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero svg{width:100%;height:auto;display:block}
+.join h2{font-size:36px;margin-bottom:6px}
+.join form{display:grid;gap:14px;margin-top:16px}
+.join label{font-weight:700;display:grid;gap:4px}
+.join .note{font-size:14px;color:var(--mut);font-weight:400}
+.msg{min-height:1.5em;color:var(--bad)}
+.ask{padding:12px;border-radius:12px;background:var(--bg2);display:grid;gap:10px}
+.ask .row{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+</style>
+<main id="vJoin" class="band" hidden>
+  <div class="hero">
+    <svg viewBox="0 0 600 400" role="img" aria-label="Kuppel eines Planetariums mit Sternenprojektor">
+      <defs><radialGradient id="dome" cx="50%" cy="100%" r="90%"><stop offset="0" stop-color="#3b2b52"/><stop offset="1" stop-color="#16111d"/></radialGradient></defs>
+      <path d="M40 360 A260 260 0 0 1 560 360 Z" fill="url(#dome)" stroke="#443759" stroke-width="3"/>
+      <g id="heroStars" fill="#f4efe8"></g>
+      <path d="M170 140 L230 110 L300 125 L350 95 L420 120" fill="none" stroke="#7fd6f2" stroke-width="1.5" opacity=".6"/>
+      <rect x="40" y="358" width="520" height="14" rx="4" fill="#281f33"/>
+      <rect x="282" y="270" width="36" height="90" fill="#5d4e72"/>
+      <circle cx="300" cy="245" r="46" fill="#5d4e72" stroke="#ec8b5c" stroke-width="4"/>
+      <g fill="#f2c46b"><circle cx="285" cy="230" r="5"/><circle cx="312" cy="226" r="4"/><circle cx="300" cy="252" r="6"/><circle cx="322" cy="258" r="4"/><circle cx="280" cy="262" r="4"/></g>
+      <g fill="none" stroke="#ec8b5c" stroke-width="3"><circle cx="160" cy="330" r="22"/><circle cx="440" cy="330" r="22"/></g>
+      <g fill="#ff9d90"><circle cx="160" cy="330" r="5"/><circle cx="440" cy="330" r="5"/></g>
+      <text x="300" y="392" text-anchor="middle" fill="#c2b7cd" font-size="15">5 Bauteile sind kaputt. Die Vorführung beginnt bald.</text>
+    </svg>
+    <div class="join card" style="padding:clamp(18px,3vw,30px)">
+      <h2>Rettet das Planetarium</h2>
+      <p style="margin:0;color:var(--mut)">Repariert 5 Bauteile. Jeder Raum ist ein Rätsel zur Kreisrechnung. Papier und Taschenrechner sind erlaubt.</p>
+      <form id="joinForm" autocomplete="off">
+        <label>Spielcode<input id="jCode" maxlength="6" placeholder="z. B. K7MR" style="text-transform:uppercase;letter-spacing:.15em"></label>
+        <label>Teamname<input id="jName" maxlength="24" placeholder="z. B. Sternenschrauber"><span class="note">Bitte einen Fantasienamen verwenden, keine echten Namen.</span></label>
+        <button class="btn" id="jGo">Los geht's</button>
+        <p class="msg" id="jMsg" aria-live="polite"></p>
+        <div id="jAsk"></div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<style>
+.gbar{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px max(4vw,16px);border-bottom:1px solid var(--line)}
+.gbar .tn{font-family:"Saira Condensed",sans-serif;font-size:24px;font-weight:800}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-right:auto}
+.step{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:700;color:var(--mut)}
+.step.done{background:var(--cu);border-color:var(--cu);color:#1d1009}.step.now{border-color:var(--cy);color:var(--cy)}
+.helpbtn{min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--bad);background:transparent;color:var(--bad);font-weight:700}
+.helpbtn.on{background:var(--bad);color:#2a0f0b}
+.rhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.rno{font-family:"Saira Condensed",sans-serif;color:var(--cu);font-size:22px;font-weight:800}
+.rhead h2{font-size:clamp(30px,4vw,46px)}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:880px){.rgrid{grid-template-columns:1fr}}
+.fig{padding:10px;position:relative;overflow:hidden}
+.fig svg{width:100%;height:auto;display:block;touch-action:none}
+.story{margin:0 0 4px;color:var(--mut)}
+.task{margin-top:14px;padding:16px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
+.task h3{font-size:22px;margin-bottom:8px}
+.task.off{opacity:.45;pointer-events:none}
+.fld{margin-top:12px}
+.fld label{font-weight:700;display:block;margin-bottom:4px}
+.fld .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fld input:not([type=range]){width:8.5em}
+.fld .unit{font-weight:700;color:var(--mut)}
+.rnd{font-size:15px;color:var(--au);margin:4px 0 0}
+.fb{min-height:1.4em;margin:6px 0 0}.fb.ok{color:var(--cy)}.fb.no{color:var(--bad)}
+.fld.solved input,.fld.solved select{border-color:var(--cy);color:var(--cy)}
+.tick{color:var(--cy);font-weight:700;font-size:20px}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.choices{display:flex;gap:8px;flex-wrap:wrap}
+.chip-b{min-height:44px;padding:6px 14px;border-radius:99px;border:2px solid var(--line);background:transparent;font-weight:700}
+.chip-b.on{border-color:var(--au);color:var(--au)}
+.win{margin-top:16px;padding:16px;border-radius:14px;border:2px solid var(--cy);background:#15283044}
+.win h3{color:var(--cy);font-size:24px;margin-bottom:6px}
+.hints p{margin:8px 0 0;padding:10px 12px;border-left:4px solid var(--au);background:#f2c46b14}
+.formula{font-family:"Saira Condensed",sans-serif;font-size:22px;color:var(--au)}
+input[type=range]{accent-color:var(--cu);min-height:44px;padding:0;border:0;background:none;flex:1 1 160px}
+.pal{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pal button{display:grid;justify-items:center;gap:2px;padding:6px 10px;min-width:72px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.pal button small{color:var(--mut);font-size:13px}
+.pal button:disabled{opacity:.35}
+.tool{display:flex;gap:8px;flex-wrap:wrap}
+.tool button[aria-pressed=true]{border-color:var(--cy);color:var(--cy)}
+/* SVG */
+.dim line{stroke:var(--au);stroke-width:2}.dim path{fill:var(--au)}.dim rect{fill:#16111d}.dim text{fill:var(--au);font:700 15px "Atkinson Hyperlegible",sans-serif}
+.lbl{fill:var(--mut);font:15px "Atkinson Hyperlegible",sans-serif}.lbl.b{fill:var(--ink);font-weight:700;font-size:17px}
+.hl-folie .pc{fill:var(--cu)!important;animation:pul .7s infinite alternate}
+.hl-leiste .leiste{stroke-width:12!important;filter:drop-shadow(0 0 6px #f2c46b)}
+@keyframes pul{to{opacity:.55}}
+.beam{fill:#7fd6f2;opacity:.22;transition:opacity .4s}
+.beam.glow{fill:url(#beamG);opacity:1;animation:pul 1.2s infinite alternate}
+.regs path,.regs circle{fill:var(--metal);stroke:#8d7ba6;stroke-width:1.5;cursor:pointer}
+.regs [data-reg=win]{fill:#16111d;stroke-dasharray:5 4}
+.regs .on{fill:var(--cu)!important}
+.segs .hit{stroke:transparent;stroke-width:24;fill:none;cursor:pointer}
+.segs .vis{stroke:#a493bd;stroke-width:3;fill:none;pointer-events:none}
+.segs .on .vis{stroke:var(--cy);stroke-width:8;filter:drop-shadow(0 0 6px #7fd6f2)}
+.m-paint .segs,.m-light .regs{pointer-events:none}
+.lid{transition:transform 1.8s ease-in,opacity 1.8s ease-in;transform-origin:50% 0}
+.lid.open{transform:perspective(900px) rotateX(80deg) translateY(-30px);opacity:0}
+.sky{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s .8s}
+.sky.on{opacity:1}
+</style>
+<main id="vGame" hidden>
+  <div class="gbar">
+    <span class="tn" id="gName"></span>
+    <div class="steps" id="gSteps" aria-label="Fortschritt"></div>
+    <span class="pill" id="gSave">gespeichert</span>
+    <button class="helpbtn" id="gHelp">Wir brauchen Hilfe</button>
+  </div>
+  <section class="band" id="room"></section>
+</main>
+
+<style>
+.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:820px){.setup{grid-template-columns:1fr}}
+.syncbox{padding:18px;border-radius:14px;border:2px solid var(--line)}
+.syncbox.ok{border-color:var(--cy)}.syncbox.warn{border-color:var(--bad);background:#ff9d9014}
+.syncbox h3{font-size:26px;margin-bottom:6px}
+.tb-head{display:flex;gap:16px 28px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.code{font-family:"Saira Condensed",sans-serif;font-size:clamp(44px,6vw,72px);letter-spacing:.12em;color:var(--au);line-height:1}
+.tb-tools{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.tb-main{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px}
+@media(max-width:980px){.tb-main{grid-template-columns:1fr}}
+.plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"r1 r2 r3" "r6 r5 r4";border:6px solid #6b5a82;border-radius:10px;background:#1b1523}
+.rm{position:relative;min-height:190px;padding:14px;border:3px solid #6b5a82}
+.rm h3{font-size:clamp(20px,2vw,26px)}.rm .n{color:var(--cu);font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:18px}
+.rm.fin{background:radial-gradient(circle at 50% 120%,#3b2b52,#1b1523 70%)}.rm.fin h3{color:var(--au)}
+.door{position:absolute;background:var(--cy);border-radius:3px}
+.d-r{right:-6px;top:calc(50% - 22px);width:8px;height:44px}.d-l{left:-6px;top:calc(50% - 22px);width:8px;height:44px}.d-b{bottom:-6px;left:calc(50% - 22px);height:8px;width:44px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--ink);color:#16111d;font-weight:700;font-size:clamp(16px,1.6vw,20px)}
+.chip i{font-style:normal;font-size:14px;color:#6b5a82}
+.chip.help{background:var(--bad);animation:pul .6s infinite alternate}
+.side{display:grid;gap:14px;align-content:start}
+.side .card{padding:14px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.empty{grid-column:1/-1;padding:10px;color:var(--mut);text-align:center}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}td.num{text-align:right;white-space:nowrap}
+.ov{position:fixed;inset:0;background:#0c0910f2;z-index:20;display:grid;grid-template-rows:auto 1fr auto;padding:16px max(3vw,14px);gap:10px}
+.ov svg{width:100%;height:100%;max-height:72vh}
+.ov .read{font-family:"Saira Condensed",sans-serif;font-size:clamp(24px,3vw,38px);color:var(--cy);text-align:center}
+@media(max-width:600px){.plan{grid-template-columns:1fr;grid-template-areas:"r1" "r2" "r3" "r4" "r5" "r6"}.door{display:none}}
+</style>
+<main id="vTeacher" class="band" hidden></main>
+
+<div id="ov" class="ov" hidden></div>
+
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+/* ---------- Grundlagen ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PI=Math.PI, fmt=(x,d=2)=>x.toFixed(d).replace('.',',');
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rid=()=>Math.random().toString(36).slice(2,10);
+const ROOMS=['Das Transportrad','Die Werkstatt der verlorenen Maße','Die zerbrochene Blende','Der Sternenprojektor','Der Tresordeckel','Sternensaal – Planetarium offen'];
+const KEYS={1:['1a','1b'],2:['2a','2b'],3:['3p','3a','3b'],4:['4w','4a','4b'],5:['5m','5a','5b']};
+
+{const g=$('#heroStars');let h='';for(let i=0;i<70;i++){const a=Math.PI*(0.08+Math.random()*0.84),r=60+Math.random()*190;h+=`<circle cx="${(300-Math.cos(a)*r).toFixed(1)}" cy="${(360-Math.sin(a)*r).toFixed(1)}" r="${(Math.random()*1.8+.5).toFixed(1)}" opacity="${(Math.random()*.6+.4).toFixed(2)}"/>`}g.innerHTML=h}
+
+/* Eingaben lesen: Komma, Punkt, π, pi, 12π, 96+12π */
+function parse(str){
+  const s=String(str).trim().replace(/\s+/g,'').replace(/,/g,'.').replace(/pi/gi,'π').replace(/[·×]/g,'*').replace(/:/g,'/').replace(/[−–]/g,'-');
+  if(!s)return NaN; let i=0;
+  const num=()=>{const m=/^\d*\.?\d+/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0])};
+  const factor=()=>{const c=s[i];if(c==='-'){i++;return -factor()}if(c==='π'){i++;return PI}
+    if(c==='('){i++;const v=expr();if(s[i]!==')')throw 0;i++;return v}return num()};
+  const term=()=>{let v=factor();for(;;){const c=s[i];
+    if(c==='*'){i++;v*=factor()}else if(c==='/'){i++;v/=factor()}
+    else if(c==='π'||c==='('||(c&&/[\d.]/.test(c)&&/[π)]/.test(s[i-1]))){v*=factor()}else return v}};
+  const expr=()=>{let v=term();for(;;){const c=s[i];if(c==='+'){i++;v+=term()}else if(c==='-'){i++;v-=term()}else return v}};
+  try{const v=expr();return i===s.length&&isFinite(v)?v:NaN}catch(e){return NaN}
+}
+function judge(sp,raw){
+  const v=parse(raw);
+  if(isNaN(v))return{ok:false,msg:'Gib eine Zahl ein. Komma und Punkt sind beide erlaubt.'};
+  const t=sp.t(PI);
+  if(sp.dec===0){if(Math.abs(v-t)<1e-9)return{ok:true};if(Math.abs(v-t)<1)return{ok:false,msg:sp.near||'Fast! Runde auf ganze Zentimeter.'}}
+  else{if(Math.abs(v-t)<=0.5*10**-sp.dec+1e-6)return{ok:true};
+    if(Math.abs(v-sp.t(3.14))<0.03)return{ok:false,msg:'Fast! Rechne mit der π-Taste, nicht mit 3,14.'};
+    if(Math.abs(v-t)<0.06)return{ok:false,msg:`Fast! Runde genau auf ${sp.dec} Dezimalstellen.`}}
+  for(const[f,m]of sp.alts||[])for(const p of[PI,3.14]){const a=f(p);if(Math.abs(v-a)<=Math.max(0.03,Math.abs(a)*0.002))return{ok:false,msg:m}}
+  return{ok:false,msg:sp.gen};
+}
+
+/* Maßlinie mit Pfeilen und Beschriftung */
+function dim(x1,y1,x2,y2,txt,lx,ly){
+  const a=Math.atan2(y2-y1,x2-x1),hd=(x,y,g)=>`<path d="M${x},${y}L${(x-9*Math.cos(g-.4)).toFixed(1)},${(y-9*Math.sin(g-.4)).toFixed(1)}L${(x-9*Math.cos(g+.4)).toFixed(1)},${(y-9*Math.sin(g+.4)).toFixed(1)}Z"/>`;
+  const mx=lx??(x1+x2)/2,my=ly??(y1+y2)/2,w=txt.length*8.4+14;
+  return `<g class="dim"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>${hd(x2,y2,a)}${hd(x1,y1,a+PI)}<rect x="${mx-w/2}" y="${my-12}" width="${w}" height="24" rx="5"/><text x="${mx}" y="${my+5}" text-anchor="middle">${txt}</text></g>`;
+}
+const unitSel=k=>`<select id="u${k}" aria-label="Einheit"><option value="">Einheit?</option><option>cm</option><option>cm²</option><option>m</option></select>`;
+const R2='Rechne mit der π-Taste. Runde auf 2 Dezimalstellen.';
+function fld(k,label,unit,rnd=R2,pre=''){
+  return `<div class="fld" id="f${k}"><label for="i${k}">${label}</label><div class="row">${pre}<input id="i${k}" inputmode="decimal" autocomplete="off" spellcheck="false">${unit.startsWith('<')?unit:`<span class="unit">${unit}</span>`}<button class="btn" data-chk>Prüfen</button></div><p class="rnd">${rnd}</p><p class="fb" aria-live="polite"></p></div>`;
+}
+
+/* ---------- Speicher: gemeinsam (db) oder nur dieses Gerät ---------- */
+let store=null,mode='wait',db=null;
+const P={s:c=>'kt/'+c,ts:c=>`kt/${c}/teams`,t:(c,id)=>`kt/${c}/teams/${id}`};
+const dbStore={
+  async getSession(c){const s=await db.doc(P.s(c)).get();return s.exists?s.data():null},
+  createSession(c,d){return db.doc(P.s(c)).set(d)},
+  async listTeams(c){const s=await db.collection(P.ts(c)).get();return s.docs.map(d=>({...d.data(),id:d.data().id||d.id}))},
+  async getTeam(c,id){const s=await db.doc(P.t(c,id)).get();return s.exists?s.data():null},
+  setTeam(c,id,d){return db.doc(P.t(c,id)).set(d)},
+  updTeam(c,id,d){return db.doc(P.t(c,id)).update(d)},
+  watchTeams(c,cb,err){return db.collection(P.ts(c)).onSnapshot(s=>cb(s.docs.map(d=>({...d.data(),id:d.data().id||d.id}))),err)},
+  watchTeam(c,id,cb){return db.doc(P.t(c,id)).onSnapshot(s=>{if(s.exists)cb(s.data())},()=>{})}
+};
+let sb=null,sbState='checking',sbMsg='';const SPIEL='kreistresor';
+const chk=r=>{if(r.error)throw r.error;return r.data};
+const sbStore={
+  async getSession(c){const d=chk(await sb.from('runden').select('code').eq('spiel',SPIEL).eq('code',c).maybeSingle());return d?{}:null},
+  async createSession(c){const r=chk(await sb.rpc('runde_anlegen',{p_pin:TPIN,p_code:c,p_spiel:SPIEL}));if(r==='dup'){const e=new Error('dup');e.code='23505';throw e}if(r!=='ok')throw new Error('PIN ungültig')},
+  async listTeams(c){return(chk(await sb.from('teams').select('id,daten').eq('runde',c))||[]).map(r=>({...r.daten,id:r.id}))},
+  async getTeam(c,id){const d=chk(await sb.from('teams').select('daten').eq('runde',c).eq('id',id).maybeSingle());return d?d.daten:null},
+  async setTeam(c,id,d){chk(await sb.from('teams').upsert({runde:c,id,name:d.name,daten:d},{onConflict:'runde,id'}))},
+  async updTeam(c,id,f){chk(await sb.rpc('team_update',{p_runde:c,p_id:id,p_felder:f}))},
+  watchTeams(c,cb,err){let alive=true;const load=()=>this.listTeams(c).then(l=>{if(alive)cb(l)}).catch(e=>{if(alive&&err)err(e)});
+    const ch=sb.channel('board-'+c+'-'+rid()).on('postgres_changes',{event:'*',schema:'public',table:'teams',filter:'runde=eq.'+c},load).subscribe();
+    load();const iv=setInterval(load,15000);return()=>{alive=false;clearInterval(iv);sb.removeChannel(ch)}},
+  watchTeam(c,id,cb){let alive=true;const load=()=>this.getTeam(c,id).then(d=>{if(alive&&d)cb(d)}).catch(()=>{});
+    const ch=sb.channel('team-'+c+'-'+rid()).on('postgres_changes',{event:'UPDATE',schema:'public',table:'teams',filter:'runde=eq.'+c},load).subscribe();
+    const iv=setInterval(load,20000);return()=>{alive=false;clearInterval(iv);sb.removeChannel(ch)}}
+};
+const bc=('BroadcastChannel' in window)?new BroadcastChannel('kreistresor'):null;
+const L=()=>LS.get('kt-local')||{};
+const Lset=o=>{LS.set('kt-local',o);bc&&bc.postMessage(1);lw.forEach(f=>f())};
+const lw=new Set();
+bc&&(bc.onmessage=()=>lw.forEach(f=>f()));addEventListener('storage',e=>{if(e.key==='kt-local')lw.forEach(f=>f())});
+const localStore={
+  async getSession(c){return L()[c]?.info||null},
+  async createSession(c,d){const o=L();o[c]={info:d,teams:{}};Lset(o)},
+  async listTeams(c){return Object.values(L()[c]?.teams||{})},
+  async getTeam(c,id){return L()[c]?.teams?.[id]||null},
+  async setTeam(c,id,d){const o=L();if(!o[c])throw new Error('x');o[c].teams[id]=d;Lset(o)},
+  async updTeam(c,id,d){const o=L();const t=o[c]?.teams?.[id];if(!t)throw new Error('x');Object.assign(t,d);Lset(o)},
+  watchTeams(c,cb){const f=()=>cb(Object.values(L()[c]?.teams||{}));lw.add(f);f();return()=>lw.delete(f)},
+  watchTeam(c,id,cb){const f=()=>{const t=L()[c]?.teams?.[id];t&&cb(t)};lw.add(f);return()=>lw.delete(f)}
+};
+function setMode(m){
+  if(mode!=='wait')return; mode=m; store=m==='db'?dbStore:m==='sb'?sbStore:localStore;
+  const p=$('#sync');p.className='pill '+(m==='local'?'warn':'ok');
+  p.textContent=m==='local'?'Nur dieses Gerät':'Synchronisierung aktiv';
+  route();
+}
+
+
+/* ---------- Routing ---------- */
+let unsubBoard=null,unsubTeam=null;
+function route(){
+  const teacher=location.hash==='#lehrkraft';
+  $('#navTeam').classList.toggle('on',!teacher);$('#navTeacher').hidden=!teacher;$('#navTeacher').classList.toggle('on',teacher);
+  ['#vJoin','#vGame','#vTeacher'].forEach(s=>$(s).hidden=true);
+  if(teacher){unsubTeam&&unsubTeam();unsubTeam=null;renderTeacher();return}
+  unsubBoard&&unsubBoard();unsubBoard=null;
+  if(S&&CODE){$('#vGame').hidden=false;return}
+  showJoin();
+}
+addEventListener('hashchange',route);
+
+/* ---------- Team: beitreten ---------- */
+let S=null,CODE=null,TID=null,resumeTried=false;
+function showJoin(){
+  $('#vJoin').hidden=false;
+  const j=LS.get('kt-join');
+  if(j&&!$('#jCode').value)$('#jCode').value=j.code;
+  if(mode==='wait'){$('#jMsg').style.color='var(--mut)';$('#jMsg').textContent='Speicher wird geprüft … einen Moment.';waitBtn('#jMsg');return}
+  $('#jMsg').textContent='';
+  if(mode==='local')$('#jMsg').textContent='Hinweis: Keine Verbindung zwischen Geräten. Dein Fortschritt bleibt nur in diesem Browser.',$('#jMsg').style.color='var(--au)';
+  if(j&&!resumeTried){resumeTried=true;store.getTeam(j.code,j.id).then(t=>{if(t){startGame(j.code,j.id,t)}}).catch(()=>{})}
+}
+function waitBtn(sel){
+  setTimeout(()=>{if(mode!=='wait')return;const el=$(sel);if(!el||el.querySelector('button'))return;
+    const b=document.createElement('button');b.className='btn ghost';b.type='button';b.style.marginTop='8px';b.textContent='Ohne Synchronisierung weiter';b.onclick=()=>setMode('local');el.append(document.createElement('br'),b)},10500);
+}
+$('#joinForm').addEventListener('submit',async e=>{
+  e.preventDefault(); if(mode==='wait')return;
+  const code=$('#jCode').value.trim().toUpperCase(), name=$('#jName').value.trim().replace(/\s+/g,' ');
+  const m=$('#jMsg');m.style.color='var(--bad)';$('#jAsk').innerHTML='';
+  if(!code){m.textContent='Gib den Spielcode ein.';return} if(!name){m.textContent='Wähle einen Teamnamen.';return}
+  m.style.color='var(--mut)';m.textContent='Suche Spielrunde …';
+  try{
+    const ses=await store.getSession(code);
+    if(!ses){m.style.color='var(--bad)';m.textContent='Diesen Spielcode gibt es nicht. Prüfe die Schreibweise.'+(mode==='local'?' (Ohne Synchronisierung sieht dieses Gerät nur Runden, die hier eröffnet wurden.)':'');return}
+    const teams=await store.listTeams(code), same=teams.find(t=>(t.name||'').toLowerCase()===name.toLowerCase());
+    if(same){m.textContent='';const a=$('#jAsk');
+      a.innerHTML=`<div class="ask"><b>Ein Team mit diesem Namen spielt schon mit. Seid ihr das?</b><div class="row"><button type="button" class="btn" id="aYes">Ja, weiterspielen</button><button type="button" class="btn ghost" id="aNo">Anderen Namen wählen</button></div></div>`;
+      $('#aYes').onclick=()=>{LS.set('kt-join',{code,id:same.id});startGame(code,same.id,same)};
+      $('#aNo').onclick=()=>{a.innerHTML='';$('#jName').focus()};return}
+    const id=rid(), t={id,name,room:1,done:{},help:false,joined:Date.now(),ts:Date.now()};
+    await store.setTeam(code,id,t); LS.set('kt-join',{code,id}); m.textContent=''; startGame(code,id,t);
+  }catch(err){m.style.color='var(--bad)';m.textContent=mode==='db'?'Speichern nicht möglich. Die Lehrkraft muss euch Zugriff mit Bearbeitungsrecht geben (oder das Spiel ohne Synchronisierung starten).':'Speichern nicht möglich. Prüft die Internetverbindung und sagt der Lehrkraft Bescheid.'}
+});
+
+/* ---------- Team: Spiel ---------- */
+let pend={},busy=false;
+async function save(f){
+  Object.assign(pend,f,{ts:Date.now()}); if(busy)return; busy=true; const g=$('#gSave');
+  while(Object.keys(pend).length){const x=pend;pend={};g.textContent='speichert …';g.className='pill';
+    try{await store.updTeam(CODE,TID,x);g.textContent='gespeichert';g.className='pill ok'}
+    catch(e){Object.assign(pend,x);g.textContent='nicht gespeichert – neuer Versuch';g.className='pill warn';await new Promise(r=>setTimeout(r,3000))}}
+  busy=false;
+}
+function startGame(code,id,t){
+  CODE=code;TID=id;S={done:{},...t};S.done={...(t.done||{})};
+  $('#vJoin').hidden=true;$('#vGame').hidden=false;$('#gName').textContent=S.name;
+  unsubTeam&&unsubTeam();unsubTeam=store.watchTeam(code,id,d=>{if(!!d.help!==!!S.help&&!('help' in pend)){S.help=!!d.help;drawHelp()}});
+  drawHelp();renderRoom();
+}
+function drawHelp(){const b=$('#gHelp');b.classList.toggle('on',!!S.help);b.textContent=S.help?'Hilfe angefordert – zurücknehmen':'Wir brauchen Hilfe'}
+$('#gHelp').onclick=()=>{S.help=!S.help;drawHelp();save({help:S.help,helpAt:Date.now()})};
+function drawSteps(){
+  $('#gSteps').innerHTML=[1,2,3,4,5].map(n=>`<span class="step ${n<S.room?'done':n===S.room?'now':''}" title="Raum ${n}">${n}</span>`).join('');
+}
+function head(n){return `<div class="rhead"><span class="rno">Raum ${n}</span><h2>${ROOMS[n-1]}</h2></div>`}
+function solvedUI(k,shown,okMsg){
+  const f=$('#f'+k);if(!f)return;f.classList.add('solved');const[val,un]=String(shown).split('|');const i=$('#i'+k);i.value=val;i.disabled=true;
+  const u=$('#u'+k);if(u){u.value=un||'';u.disabled=true}
+  const b=f.querySelector('[data-chk]');if(b)b.outerHTML='<span class="tick">✓</span>';
+  const fb=f.querySelector('.fb');fb.className='fb ok';fb.textContent='Richtig!'+(okMsg?' '+okMsg:'');
+}
+function wire(specs,after){
+  for(const[k,sp]of Object.entries(specs)){
+    const f=$('#f'+k);if(!f)continue;
+    if(S.done[k]!=null){solvedUI(k,S.done[k],sp.ok);continue}
+    const inp=$('#i'+k),fb=f.querySelector('.fb');
+    const go=()=>{const r=judge(sp,inp.value);
+      if(r.ok&&sp.unit){const u=$('#u'+k).value;if(u!==sp.unit){fb.className='fb no';fb.textContent=u?sp.unitMsg:'Die Zahl stimmt! Wähle noch die Einheit.';return}}
+      if(r.ok){const shown=inp.value.trim()+(sp.unit?'|'+sp.unit:'');S.done[k]=shown;save({done:S.done});solvedUI(k,shown,sp.ok);after&&after(k)}
+      else{fb.className='fb no';fb.textContent=r.msg;f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}};
+    f.querySelector('[data-chk]').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};
+  }
+}
+const all=n=>KEYS[n].every(k=>S.done[k]!=null);
+function finishRoom(n,extra=''){
+  if(S.room===n){S.room=n+1;save({room:S.room})} drawSteps();
+  const w=document.createElement('div');w.className='win';
+  w.innerHTML=`<h3>${n<5?'Bauteil repariert!':'Der Tresor ist offen!'}</h3>${extra}<button class="btn" style="margin-top:10px">${n<5?'Weiter zu Raum '+(n+1):'Zum Sternensaal'}</button>`;
+  w.querySelector('button').onclick=()=>{renderRoom();scrollTo({top:0,behavior:reduce?'auto':'smooth'})};
+  $('#room .panel').append(w);
+}
+function hints(){
+  return `<div class="hints" data-h="0"><button class="btn ghost" type="button" data-hint>Tipp anzeigen</button></div>`;
+}
+function wireHints(list){
+  const h=$('#room .hints');if(!h)return;const b=h.querySelector('[data-hint]');let n=0;
+  b.onclick=()=>{if(n>=list.length)return;const p=document.createElement('p');p.innerHTML=list[n++];h.append(p);
+    b.textContent=n<list.length?'Noch ein Tipp':'Keine weiteren Tipps';b.disabled=n>=list.length};
+}
+function renderRoom(){
+  drawSteps();const n=Math.min(S.room,6);
+  ({1:room1,2:room2,3:room3,4:room4,5:room5,6:room6})[n]();
+  if(n<6&&all(n)&&!$('#room .win'))finishRoom(n);
+}
+
+/* ---------- Raum 1 ---------- */
+function room1(){
+  const x0=40,dist=5*2*PI*18;let ticks='';
+  for(let k=0;k<=5;k++){const x=x0+k*2*PI*18;ticks+=`<line x1="${x}" y1="360" x2="${x}" y2="372" stroke="#a493bd" stroke-width="2"/><text class="lbl" x="${x}" y="392" text-anchor="middle">${k}</text>`}
+  let sp='';for(let k=0;k<6;k++){const a=k*PI/3;sp+=`<line x1="150" y1="165" x2="${(150+96*Math.cos(a)).toFixed(1)}" y2="${(165+96*Math.sin(a)).toFixed(1)}" stroke="#8d7ba6" stroke-width="4"/>`}
+  $('#room').innerHTML=head(1)+`<div class="rgrid"><div class="fig card"><svg viewBox="0 0 640 400" id="r1svg" role="img" aria-label="Transportrad mit Durchmesser 20 cm und Rollstrecke">
+    <circle cx="150" cy="165" r="110" fill="#281f33" stroke="#8d7ba6" stroke-width="14"/>
+    <circle id="coat" cx="150" cy="165" r="103" fill="#ec8b5c" opacity="0" style="transition:opacity 1s"/>
+    ${sp}<circle cx="150" cy="165" r="15" fill="#f2c46b"/>
+    ${dim(40,165,260,165,'d = 20 cm')}
+    <text class="lbl b" x="320" y="70">Fahrstrecke (5 Umdrehungen)</text><line x1="320" y1="90" x2="370" y2="90" stroke="#7fd6f2" stroke-width="6"/><text id="v1a" class="lbl b" x="382" y="96">? </text>
+    <text class="lbl b" x="320" y="150">Schutzbelag (eine Seite)</text><rect x="320" y="164" width="50" height="24" rx="4" fill="#ec8b5c"/><text id="v1b" class="lbl b" x="382" y="183">? </text>
+    <text id="r1cmp" class="lbl" x="320" y="235"></text>
+    <line x1="40" y1="292" x2="605" y2="292" stroke="#f2c46b" stroke-dasharray="6 6"/><text id="r1q" class="lbl" x="322" y="284" text-anchor="middle">5 Umdrehungen – wie weit?</text>
+    <line x1="20" y1="360" x2="625" y2="360" stroke="#443759" stroke-width="4"/>
+    <line id="trail" x1="${x0}" y1="360" x2="${x0}" y2="360" stroke="#7fd6f2" stroke-width="6"/>${ticks}
+    <g id="mini"><circle cx="${x0}" cy="342" r="18" fill="#281f33" stroke="#a493bd" stroke-width="4"/><line x1="${x0}" y1="324" x2="${x0}" y2="360" stroke="#a493bd" stroke-width="2"/><line x1="${x0-18}" y1="342" x2="${x0+18}" y2="342" stroke="#a493bd" stroke-width="2"/><circle cx="${x0}" cy="357" r="4.5" fill="#f2c46b"/></g>
+  </svg></div><div class="panel">
+    <p class="story">Das Transportrad bewegt die Sternenscheibe. Sein Durchmesser ist 20 cm.</p>
+    <div class="task"><h3>1 · Vorhersage</h3><p style="margin:0 0 8px">Schätze zuerst: Wie weit rollt das Rad bei 5 vollen Umdrehungen?</p>
+      <div class="choices" id="pred">${['ca. 1 m','ca. 3 m','ca. 10 m'].map(p=>`<button type="button" class="chip-b${S.pred===p?' on':''}">${p}</button>`).join('')}</div>
+      ${fld('1a','Fahrstrecke bei 5 Umdrehungen',unitSel('1a'))}</div>
+    <div class="task"><h3>2 · Schutzbelag</h3><p style="margin:0">Eine Seite des Rades bekommt einen runden Schutzbelag. Wie viel Fläche muss er bedecken?</p>
+      ${fld('1b','Schutzbelag',unitSel('1b'))}</div>
+    ${hints()}
+  </div></div>`;
+  $$('#pred button').forEach(b=>b.onclick=()=>{S.pred=b.textContent;save({pred:S.pred});$$('#pred button').forEach(x=>x.classList.toggle('on',x===b))});
+  wire({
+    '1a':{t:p=>100*p,dec:2,unit:'cm',unitMsg:'Die Zahl stimmt! Aber: Eine Strecke am Boden ist eine Länge. Welche Einheit passt?',
+      alts:[[p=>20*p,'Das ist eine Umdrehung. Das Rad dreht sich aber 5-mal.'],[p=>10*p,'Für den Umfang brauchst du den Durchmesser: U = d · π.'],[p=>50*p,'Eine Umdrehung: U = d · π = 20 · π. Nimm das 5-mal.'],[p=>200*p,'Du hast verdoppelt. U = d · π oder U = 2 · r · π.'],[p=>400*p,'Das ist eine Fläche mit dem Durchmesser. Gesucht ist die Strecke: 5 · U.'],[()=>100,'Hast du π vergessen?']],
+      gen:'Eine Umdrehung = einmal der Umfang. Rechne U = d · π und nimm das Ergebnis 5-mal.'},
+    '1b':{t:p=>100*p,dec:2,unit:'cm²',unitMsg:'Die Zahl stimmt! Aber: Der Belag bedeckt eine Fläche. Welche Einheit passt?',
+      alts:[[p=>400*p,'Du hast mit dem Durchmesser gerechnet. Für die Fläche brauchst du den Radius: r = 20 : 2.'],[p=>20*p,'Das ist der Umfang, also eine Länge. Gesucht ist die Fläche: A = r · r · π.'],[p=>10*p,'r · π reicht nicht. A = r · r · π.'],[()=>100,'Hast du π vergessen?'],[p=>5*20*p,'Das ist die Fahrstrecke. Der Belag ist eine Fläche: A = r · r · π.']],
+      gen:'A = r · r · π. Der Radius ist die Hälfte vom Durchmesser.'}
+  },k=>{show1();if(all(1))roll()});
+  wireHints(['Eine Umdrehung = einmal der Umfang: <span class="formula">U = d · π</span>','Belag = Kreisfläche: <span class="formula">A = r · r · π</span>, mit r = d : 2']);
+  show1(); if(all(1)){roll(true)}
+}
+function show1(){
+  if(S.done['1a']){$('#v1a').textContent=fmt(100*PI)+' cm'}
+  if(S.done['1b']){$('#v1b').textContent=fmt(100*PI)+' cm²';$('#coat').setAttribute('opacity','.8')}
+}
+function roll(instant){
+  const x0=40,D=5*2*PI*18,g=$('#mini'),tr=$('#trail');let st=null;
+  const end=()=>{$('#r1q').textContent='314,16 cm ≈ 3,14 m';
+    $('#r1cmp').textContent='Gleiche Zahl – andere Größe!';$('#r1cmp').style.fill='#f2c46b';
+    finishRoom(1,`<p style="margin:0"><b>Überraschung:</b> Beide Ergebnisse sind <b>314,16</b>. Trotzdem messen sie Verschiedenes:</p>
+      <p style="margin:6px 0 0"><span style="color:var(--cy)"><b>Fahrstrecke = 314,16 cm</b></span>: eine <b>Länge</b>. Der Weg am Boden.<br><span style="color:var(--cu)"><b>Schutzbelag = 314,16 cm²</b></span>: eine <b>Fläche</b>. Sie bedeckt das Rad.</p>${S.pred?`<p style="margin:6px 0 0">Deine Schätzung: ${esc(S.pred)}. Echt: 3,14 m.</p>`:''}`)};
+  const step=ts=>{st??=ts;const t=Math.min(1,(ts-st)/4500),e=t<.5?2*t*t:1-(-2*t+2)**2/2,x=x0+e*D;
+    g.setAttribute('transform',`translate(${(x-x0).toFixed(1)},0) rotate(${(e*1800).toFixed(1)} ${x0} 342)`);tr.setAttribute('x2',x.toFixed(1));
+    if(t<1)requestAnimationFrame(step);else end()};
+  if(instant||reduce){g.setAttribute('transform',`translate(${D.toFixed(1)},0)`);tr.setAttribute('x2',(x0+D).toFixed(1));end()}else requestAnimationFrame(step);
+}
+
+/* ---------- Raum 2 ---------- */
+function room2(){
+  let sc='';for(let i=0;i<=30;i++){const x=30+i*10,l=i%5===0;sc+=`<line x1="${x}" y1="50" x2="${x}" y2="${l?66:58}" stroke="#16111d" stroke-width="${l?2:1}"/>${l?`<text x="${x}" y="47" text-anchor="middle" class="lbl" style="font-size:13px">${i}</text>`:''}`}
+  $('#room').innerHTML=head(2)+`<div class="rgrid"><div class="fig card"><svg viewBox="0 0 700 390" id="r2svg" role="img" aria-label="Schieblehre und Zirkel">
+    <rect x="18" y="50" width="340" height="28" rx="4" fill="#c9bcd9"/>${sc}
+    <path d="M18,78 H30 V180 L18,168 Z" fill="#c9bcd9"/>
+    <g id="jaw" style="cursor:ew-resize"><rect x="24" y="40" width="44" height="46" rx="6" fill="#ec8b5c" opacity=".85"/><path d="M30,78 H40 V168 L30,180 Z" fill="#ec8b5c"/><rect x="10" y="30" width="70" height="160" fill="transparent"/></g>
+    <g id="d2dim"></g>
+    <text class="lbl b" x="30" y="268">Rad A</text><text class="lbl" x="30" y="292">Umfang laut Werkstattbuch:</text><text class="lbl b" x="30" y="316">U = 56,55 cm</text>
+    <text class="lbl" x="30" y="350" style="fill:#7fd6f2">Die Backen messen ganz durch:</text><text class="lbl" x="30" y="372" style="fill:#7fd6f2">den Durchmesser d.</text>
+    <line x1="380" y1="20" x2="380" y2="380" stroke="#443759"/>
+    <g id="comp"></g>
+    <text class="lbl b" x="410" y="300">Scheibe B</text><text class="lbl" x="410" y="324">Flächeninhalt: A = 113,10 cm²</text>
+    <text class="lbl" x="410" y="358" style="fill:#7fd6f2">Der Zirkel misst von der Mitte</text><text class="lbl" x="410" y="380" style="fill:#7fd6f2">bis zum Rand: den Radius r.</text>
+  </svg></div><div class="panel">
+    <p class="story">Zwei Ersatzteile fehlen. Im Werkstattbuch stehen nur wenige Maße.</p>
+    <div class="task"><h3>1 · Schieblehre für Rad A</h3><p style="margin:0">Stelle die Backen auf den passenden <b>Durchmesser</b> ein. Ziehe die Backe oder tippe die Zahl ein.</p>
+      ${fld('2a','Durchmesser d','cm','Runde auf ganze Zentimeter.',`<input type="range" id="g2a" min="0" max="30" step="1" value="0" aria-label="Schieblehre einstellen">`)}</div>
+    <div class="task"><h3>2 · Zirkel für Scheibe B</h3><p style="margin:0">Stelle am Zirkel den passenden <b>Radius</b> ein.</p>
+      ${fld('2b','Radius r','cm','Runde auf ganze Zentimeter.',`<input type="range" id="g2b" min="0" max="15" step="1" value="0" aria-label="Zirkel einstellen">`)}</div>
+    ${hints()}
+  </div></div>`;
+  const drawD=d=>{$('#jaw').setAttribute('transform',`translate(${d*10},0)`);$('#d2dim').innerHTML=d>0?dim(30,205,30+d*10,205,`d = ${d} cm`,Math.max(80,30+d*5),230):''};
+  const drawR=r=>{const N=[520,215],s=r*8,hx=N[0]+s/2,hy=215-Math.sqrt(150**2-(s/2)**2);
+    $('#comp').innerHTML=(r>0?`<circle cx="520" cy="215" r="${s}" fill="none" stroke="#7fd6f2" stroke-dasharray="6 6" opacity=".7"/>`:'')+
+    `<line x1="${N[0]}" y1="215" x2="${hx}" y2="${hy}" stroke="#c9bcd9" stroke-width="7"/><line x1="${hx}" y1="${hy}" x2="${N[0]+s}" y2="215" stroke="#c9bcd9" stroke-width="7"/>
+     <circle cx="${hx}" cy="${hy}" r="9" fill="#f2c46b"/><rect x="${hx-5}" y="${hy-30}" width="10" height="22" fill="#c9bcd9"/>
+     <circle cx="520" cy="215" r="4" fill="#ff9d90"/><circle cx="${N[0]+s}" cy="215" r="6" fill="#ec8b5c"/>`+
+    (r>0?dim(520,240,520+s,240,`r = ${r} cm`,520+Math.max(s/2,46),262):'')};
+  const link=(k,draw,max)=>{const g=$('#g'+k),i=$('#i'+k);const set=v=>{v=Math.max(0,Math.min(max,Math.round(v)));g.value=v;draw(v)};
+    g.oninput=()=>{i.value=g.value;draw(+g.value)};i.addEventListener('input',()=>{const v=parse(i.value);if(!isNaN(v))set(v)});return set};
+  const setD=link('2a',drawD,30),setR=link('2b',drawR,15);
+  const svg=$('#r2svg'),pt=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return p};
+  let drag=null;
+  $('#jaw').addEventListener('pointerdown',e=>{if(S.done['2a'])return;drag='d';svg.setPointerCapture(e.pointerId)});
+  $('#comp').addEventListener('pointerdown',e=>{if(S.done['2b'])return;drag='r';svg.setPointerCapture(e.pointerId)});
+  svg.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);
+    if(drag==='d'){setD((p.x-30)/10);$('#i2a').value=$('#g2a').value}else{setR((p.x-520)/8);$('#i2b').value=$('#g2b').value}});
+  svg.addEventListener('pointerup',()=>drag=null);
+  wire({
+    '2a':{t:()=>18,dec:0,alts:[[()=>9,'Das ist der Radius. Die Schieblehre misst ganz durch: den Durchmesser.'],[()=>28,'Du hast durch 2 geteilt. Teile den Umfang durch π.'],[()=>57,'Das ist der Umfang. Der Durchmesser ist kleiner: d = U : π.'],[()=>178,'Du hast mal π gerechnet. Rechne U : π.']],gen:'d = U : π. Dann auf ganze cm runden.'},
+    '2b':{t:()=>6,dec:0,alts:[[()=>36,'Das ist r · r. Welche Zahl mal sich selbst ergibt 36? Ziehe die Wurzel.'],[()=>12,'Das ist der Durchmesser. Der Zirkel braucht den Radius: Mitte bis Rand.'],[()=>18,'Durch 2 teilen ist hier falsch. Ziehe die Wurzel aus A : π.'],[()=>11,'Teile zuerst durch π. Dann ziehe die Wurzel.']],gen:'r · r = A : π. Dann die Wurzel ziehen.'}
+  },k=>{$('#g'+k).disabled=true;if(all(2))finishRoom(2,'<p style="margin:0">Rad A: d = 18 cm. Scheibe B: r = 6 cm. Die Ersatzteile passen.</p>')});
+  setD(S.done['2a']?18:0);setR(S.done['2b']?6:0);
+  ['2a','2b'].forEach(k=>{if(S.done[k])$('#g'+k).disabled=true});
+  wireHints(['Schieblehre: <span class="formula">d = U : π</span>','Zirkel: <span class="formula">r · r = A : π</span>, dann die Wurzel ziehen (√).']);
+}
+
+/* ---------- Raum 3 ---------- */
+const AV={8:2,4:3,2:4,1:6},FR={8:'½',4:'¼',2:'⅛',1:'1/16'};
+function sector(cx,cy,R,a0,a1){const p=a=>[(cx+R*Math.sin(a*PI/180)).toFixed(2),(cy-R*Math.cos(a*PI/180)).toFixed(2)];
+  if(a1-a0>=359.99)return `M${cx-R},${cy}a${R},${R} 0 1 0 ${2*R},0a${R},${R} 0 1 0 ${-2*R},0Z`;
+  const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${cx},${cy}L${x0},${y0}A${R},${R} 0 ${a1-a0>180?1:0} 1 ${x1},${y1}Z`}
+function arcP(cx,cy,R,a0,a1){const p=a=>[(cx+R*Math.sin(a*PI/180)).toFixed(2),(cy-R*Math.cos(a*PI/180)).toFixed(2)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0},${y0}A${R},${R} 0 ${a1-a0>180?1:0} 1 ${x1},${y1}`}
+function room3(){
+  let pcs=S.done['3p']!=null?(S.p3||[4,2,1]):(S.p3d||[]);
+  const lock=()=>S.done['3p']!=null;
+  $('#room').innerHTML=head(3)+`<div class="rgrid"><div class="fig card" id="f3"><svg viewBox="0 0 400 400" id="r3svg" role="img" aria-label="Kreisscheibe mit Radius 8 cm"></svg></div><div class="panel">
+    <p class="story">Die Blende ist zerbrochen. Eine Kreisscheibe mit r = 8 cm soll zu genau <b>7/16</b> abgedeckt werden.</p>
+    <div class="task" id="t3a"><h3>1 · Abdeckung legen</h3><p style="margin:0">Tippe Stücke an. Sie rasten am Mittelpunkt nebeneinander ein. Tippe ein gelegtes Stück an, um es wegzunehmen.</p>
+      <div class="pal" id="pal"></div>
+      <p style="margin:10px 0 0">Bedeckt: <b id="sum3"></b></p>
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="chk3">Abdeckung prüfen</button><button class="btn ghost" id="clr3">Alles wegnehmen</button></div>
+      <p class="fb" id="fb3" aria-live="polite"></p></div>
+    <div class="task${lock()?'':' off'}" id="t3b"><h3>2 · Material bestellen</h3><p style="margin:0">Tippe ein Feld an. Dann siehst du, wohin das Material kommt.</p>
+      ${fld('3a','Dunkle Folie für die bedeckte Fläche','cm²')}
+      ${fld('3b','Goldene Leiste für den äußeren, gebogenen Rand','cm')}</div>
+    ${hints()}
+  </div></div>`;
+  const svg=$('#r3svg'),C=200,R=150;
+  const draw=()=>{let h=`<circle cx="${C}" cy="${C}" r="${R}" fill="#4b3e5e" stroke="#8d7ba6" stroke-width="2"/>`;
+    for(let i=0;i<16;i++){const a=i*22.5*PI/180;h+=`<line x1="${C+(R-10)*Math.sin(a)}" y1="${C-(R-10)*Math.cos(a)}" x2="${C+R*Math.sin(a)}" y2="${C-R*Math.cos(a)}" stroke="#a493bd" stroke-width="2"/>`}
+    let a0=0;pcs.forEach((v,i)=>{const a1=a0+v*22.5;h+=`<path class="pc" data-i="${i}" d="${sector(C,C,R,a0,a1)}" fill="${lock()?'#120d18':(i%2?'#f0a070':'#ec8b5c')}" stroke="#16111d" stroke-width="${lock()?1:3}" style="cursor:${lock()?'default':'pointer'}"/>`;
+      const m=(a0+a1)/2*PI/180;if(!lock()&&v>=2)h+=`<text x="${C+R*.62*Math.sin(m)}" y="${C-R*.62*Math.cos(m)+6}" text-anchor="middle" style="font:700 18px Atkinson Hyperlegible,sans-serif;fill:#1d1009;pointer-events:none">${FR[v]}</text>`;a0=a1});
+    if(lock())h+=`<path class="leiste" d="${arcP(C,C,R,0,157.5)}" fill="none" stroke="#f2c46b" stroke-width="5" stroke-linecap="round"/>`;
+    h+=`<circle cx="${C}" cy="${C}" r="5" fill="#f2c46b"/>`+dim(C-R,C,C,C,'r = 8 cm');
+    svg.innerHTML=h;const s=pcs.reduce((a,b)=>a+b,0);$('#sum3').textContent=`${s}/16`;
+    $('#pal').innerHTML=[8,4,2,1].map(v=>{const left=AV[v]-pcs.filter(x=>x===v).length;
+      return `<button type="button" data-v="${v}" ${left<1||lock()||s+v>16?'disabled':''}><svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="#6b5a82"/><path d="${sector(22,22,19,0,v*22.5)}" fill="#ec8b5c"/></svg><b>${FR[v]}</b><small>noch ${left}</small></button>`}).join('');
+    $$('#pal button').forEach(b=>b.onclick=()=>{pcs.push(+b.dataset.v);S.p3d=pcs;draw()});
+    if(!lock())$$('#r3svg .pc').forEach(p=>p.onclick=()=>{pcs.splice(+p.dataset.i,1);S.p3d=pcs;draw()});
+    $('#chk3').disabled=$('#clr3').disabled=lock();
+  };
+  draw();
+  $('#clr3').onclick=()=>{pcs=[];S.p3d=pcs;$('#fb3').textContent='';draw()};
+  $('#chk3').onclick=()=>{const s=pcs.reduce((a,b)=>a+b,0),fb=$('#fb3');
+    if(s===7){S.done['3p']=pcs.map(v=>FR[v]).join(' + ');S.p3=pcs.slice();save({done:S.done,p3:S.p3});fb.className='fb ok';fb.textContent=`Passt genau! ${S.done['3p']} = 7/16.`;$('#t3b').classList.remove('off');draw();$('#i3a').focus()}
+    else{fb.className='fb no';fb.textContent=s<7?`Noch zu wenig: ${s}/16. Es fehlen ${7-s}/16. Tipp: ½ = 8/16, ¼ = 4/16, ⅛ = 2/16.`:`Zu viel: ${s}/16. Nimm ein Stück weg. Ziel: 7/16.`;$('#t3a').classList.remove('shake');void $('#t3a').offsetWidth;$('#t3a').classList.add('shake')}};
+  if(lock()){$('#fb3').className='fb ok';$('#fb3').textContent=`Passt genau! ${S.done['3p']} = 7/16.`}
+  const f3=$('#f3');[['3a','hl-folie'],['3b','hl-leiste']].forEach(([k,c])=>{const f=$('#f'+k);
+    const on=()=>{f3.classList.remove('hl-folie','hl-leiste');f3.classList.add(c)},off=()=>f3.classList.remove(c);
+    f.addEventListener('focusin',on);f.addEventListener('focusout',off);f.addEventListener('pointerenter',on);f.addEventListener('pointerleave',off);f.addEventListener('click',on)});
+  wire({
+    '3a':{t:p=>7/16*64*p,dec:2,alts:[[p=>64*p,'Das ist die ganze Scheibe. Bedeckt sind nur 7/16 davon.'],[p=>7/16*256*p,'Der Radius ist 8 cm, nicht 16 cm.'],[p=>7/16*16*p,'Das ist die Länge des Randes. Für die Folie brauchst du die Fläche: r · r · π.'],[()=>7/16*64,'Hast du π vergessen?'],[p=>7/16*8*p,'A = r · r · π. Rechne 8 · 8.']],gen:'Rechne zuerst die ganze Kreisfläche: r · r · π. Nimm davon 7/16.'},
+    '3b':{t:p=>7/16*16*p,dec:2,alts:[[p=>16*p,'Das ist der ganze Umfang. Die Leiste braucht nur 7/16 davon.'],[p=>7/16*16*p+16,'Die Leiste kommt nur auf den gebogenen Rand. Die zwei geraden Kanten bekommen keine.'],[p=>7/16*8*p,'Umfang = 2 · r · π. Hast du die 2 vergessen?'],[p=>7/16*64*p,'Das ist die Fläche. Die Leiste ist eine Länge.'],[p=>7/16*32*p,'Der Durchmesser ist 16 cm. U = d · π = 16 · π.']],gen:'Rechne zuerst den ganzen Umfang: 2 · r · π. Nimm davon 7/16.'}
+  },()=>{if(all(3)){f3.classList.remove('hl-folie','hl-leiste');const g=$('#r3svg');g.style.transition='transform 1.4s';g.style.transform='rotate(360deg)';
+      $$('#r3svg .pc').forEach(p=>{p.style.transition='fill 1.4s';p.setAttribute('fill','#7fd6f2')});
+      finishRoom(3,'<p style="margin:0">Die Blende öffnet sich. Folie: 28π ≈ 87,96 cm². Leiste: 7π ≈ 21,99 cm.</p>')}});
+  wireHints(['Rechne in Sechzehnteln: ½ = 8/16, ¼ = 4/16, ⅛ = 2/16.','Folie: 7/16 von <span class="formula">r · r · π</span>. Leiste: 7/16 von <span class="formula">2 · r · π</span>.']);
+}
+
+/* ---------- Raum 4 ---------- */
+function room4(){
+  const cx=300,cy=315,R=240,P=(a,r)=>[(cx+r*Math.cos(a*PI/180)).toFixed(1),(cy-r*Math.sin(a*PI/180)).toFixed(1)];
+  let sc=`<path d="M${cx-R},${cy}A${R},${R} 0 0 1 ${cx+R},${cy}" fill="none" stroke="#a493bd" stroke-width="2"/>`;
+  for(let a=0;a<=180;a+=5){const l=a%15===0,[x1,y1]=P(a,R),[x2,y2]=P(a,R+(l?16:8));sc+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#a493bd" stroke-width="${l?2:1}"/>`;
+    if(a%15===0){const[tx,ty]=P(a,R+32);sc+=`<text x="${tx}" y="${(+ty+5).toFixed(1)}" text-anchor="middle" class="lbl" style="font-size:14px">${a}°</text>`}}
+  $('#room').innerHTML=head(4)+`<div class="rgrid"><div class="fig card"><svg viewBox="0 0 600 370" id="r4svg" role="img" aria-label="Sternenprojektor mit Winkelskala">
+    <defs><radialGradient id="beamG" cx="${cx}" cy="${cy}" r="${R}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#7fd6f2"/><stop offset="1" stop-color="#7fd6f2" stop-opacity=".35"/></radialGradient></defs>
+    ${sc}<line x1="${cx-R}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="#a493bd" stroke-width="2"/>
+    <path id="beam" class="beam"/><g id="bstars" fill="#fff"></g><g id="arm"></g>
+    <circle cx="${cx}" cy="${cy}" r="24" fill="#5d4e72" stroke="#ec8b5c" stroke-width="4"/><circle cx="${cx}" cy="${cy}" r="8" fill="#7fd6f2"/>
+    ${dim(cx,cy+30,cx+R,cy+30,'r = 12 cm')}
+  </svg></div><div class="panel">
+    <p class="story">Der Bauplan verlangt ein Lichtfeld mit <b>r = 12 cm</b> und einem Öffnungswinkel von <b>75°</b>.</p>
+    <div class="task" id="t4a"><h3>1 · Projektor einstellen</h3><p style="margin:0">Ziehe den Lichtarm oder tippe den Winkel ein.</p>
+      ${fld('4w','Öffnungswinkel','°','Ganze Grad. Die Skala beginnt rechts bei 0°.',`<input type="range" id="g4w" min="0" max="180" step="1" value="30" aria-label="Winkel einstellen">`)}</div>
+    <div class="task${S.done['4w']?'':' off'}" id="t4b"><h3>2 · Lichtfeld berechnen</h3>
+      ${fld('4a','Beleuchtete Fläche (Sektorfläche)','cm²')}
+      ${fld('4b','Länge des zugehörigen Kreisbogens','cm')}</div>
+    ${hints()}
+  </div></div>`;
+  const svg=$('#r4svg');
+  const draw=a=>{const[x1,y1]=P(0,R),[x2,y2]=P(a,R),[hx,hy]=P(a,R-14);
+    $('#beam').setAttribute('d',a>0?`M${cx},${cy}L${x1},${y1}A${R},${R} 0 0 0 ${x2},${y2}Z`:'');
+    const[ax,ay]=P(Math.max(a,1)/2,92),[q1,r1]=P(0,62),[q2,r2]=P(a,62);
+    $('#arm').innerHTML=`<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#ec8b5c" stroke-width="5"/>${a>0?`<path d="M${q1},${r1}A62,62 0 0 0 ${q2},${r2}" fill="none" stroke="#f2c46b" stroke-width="3"/>`:''}
+      <rect x="${ax-26}" y="${ay-13}" width="52" height="26" rx="5" fill="#16111d"/><text x="${ax}" y="${+ay+6}" text-anchor="middle" style="font:700 17px Atkinson Hyperlegible,sans-serif;fill:#f2c46b">${a}°</text>
+      <circle cx="${hx}" cy="${hy}" r="14" fill="#ec8b5c" stroke="#fff" stroke-width="2" style="cursor:grab"/>`};
+  const g=$('#g4w'),i=$('#i4w');const set=v=>{v=Math.max(0,Math.min(180,Math.round(v)));g.value=v;draw(v)};
+  g.oninput=()=>{i.value=g.value;draw(+g.value)};i.addEventListener('input',()=>{const v=parse(i.value);if(!isNaN(v))set(v)});
+  let drag=false;$('#arm').addEventListener('pointerdown',e=>{if(S.done['4w'])return;drag=true;svg.setPointerCapture(e.pointerId)});
+  svg.addEventListener('pointermove',e=>{if(!drag)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());let a=Math.atan2(cy-p.y,p.x-cx)*180/PI;if(a<-90)a=180;if(a<0)a=0;set(a);i.value=g.value});
+  svg.addEventListener('pointerup',()=>drag=false);
+  set(S.done['4w']?75:30);
+  wire({
+    '4w':{t:()=>75,dec:0,near:'Fast! Stelle genau 75° ein.',alts:[[()=>105,'Lies die Skala von der richtigen Seite. Sie startet rechts bei 0°.']],gen:'Der Bauplan verlangt 75°. Schau genau auf die Skala.'},
+    '4a':{t:p=>75/360*144*p,dec:2,alts:[[p=>144*p,'Das ist der ganze Kreis. Welchen Anteil davon beleuchtest du?'],[p=>5*p,'Das ist die Bogenlänge. Gesucht ist die Fläche.'],[p=>120*p,'Der Radius ist 12 cm, nicht 24 cm.'],[p=>60*p,'Ein voller Kreis hat 360°, nicht 180°.'],[p=>75*144*p/100,'Der Anteil ist 75/360, nicht 75/100.'],[()=>30,'Hast du π vergessen?']],gen:'Rechne erst die ganze Kreisfläche: r · r · π. Nimm davon den Anteil 75/360.'},
+    '4b':{t:p=>75/360*24*p,dec:2,alts:[[p=>24*p,'Das ist der ganze Umfang. Welchen Anteil davon beleuchtest du?'],[p=>2.5*p,'Umfang = 2 · r · π. Die 2 fehlt.'],[p=>30*p,'Das ist die Fläche. Der Bogen ist eine Länge.'],[p=>10*p,'Ein voller Kreis hat 360°, nicht 180°.'],[()=>5,'Hast du π vergessen?']],gen:'Rechne erst den ganzen Umfang: 2 · r · π. Nimm davon den Anteil 75/360.'}
+  },k=>{if(k==='4w'){g.disabled=true;$('#t4b').classList.remove('off');$('#i4a').focus()}
+    if(all(4)){glow4();finishRoom(4,'<p style="margin:0">Das Lichtfeld leuchtet. Fläche: 30π ≈ 94,25 cm². Bogen: 5π ≈ 15,71 cm.</p>')}});
+  if(S.done['4w'])g.disabled=true;
+  wireHints(['Welchen Anteil eines vollen Kreises beleuchtest du?','<span class="formula">A = α/360 · r · r · π</span><br><span class="formula">b = α/360 · 2 · r · π</span>']);
+  function glow4(){$('#beam').classList.add('glow');let h='';for(let k=0;k<26;k++){const a=Math.random()*75,r=40+Math.random()*190,[x,y]=P(a,r);h+=`<circle cx="${x}" cy="${y}" r="${(Math.random()*2+1).toFixed(1)}"/>`}$('#bstars').innerHTML=h}
+}
+
+/* ---------- Raum 5: Bauplatte ---------- */
+const SEG={top:['M200,120 H440',12,0,'obere Kante'],bot:['M200,280 H440',12,0,'untere Kante'],arcL:['M200,120 A80,80 0 0 0 200,280',0,4,'linker Bogen'],arcR:['M440,120 A80,80 0 0 1 440,280',0,4,'rechter Bogen'],lineL:['M200,120 V280',8,0,'Verbindung links (innen)'],lineR:['M440,120 V280',8,0,'Verbindung rechts (innen)'],win:['M360,200 A40,40 0 1 0 280,200 A40,40 0 1 0 360,200',0,4,'Fensterrand']};
+function plateSVG(){
+  return `<svg viewBox="0 0 640 400" class="plate" role="img" aria-label="Bauplatte: Rechteck mit zwei Halbkreisen und rundem Fenster">
+   <g class="regs"><path data-reg="rect" fill-rule="evenodd" d="M200,120 H440 V280 H200 Z M360,200 A40,40 0 1 0 280,200 A40,40 0 1 0 360,200 Z"/>
+    <path data-reg="L" d="M200,120 A80,80 0 0 0 200,280 Z"/><path data-reg="R" d="M440,120 A80,80 0 0 1 440,280 Z"/>
+    <circle data-reg="win" cx="320" cy="200" r="40"/></g>
+   <g class="segs">${Object.entries(SEG).map(([k,s])=>`<g data-seg="${k}"><path class="vis" d="${s[0]}"/><path class="hit" d="${s[0]}"/></g>`).join('')}</g>
+   <g style="pointer-events:none"><line x1="200" y1="112" x2="200" y2="80" stroke="#f2c46b" stroke-dasharray="3 3"/><line x1="440" y1="112" x2="440" y2="80" stroke="#f2c46b" stroke-dasharray="3 3"/>
+   ${dim(200,88,440,88,'12 cm')}
+   <line x1="448" y1="120" x2="590" y2="120" stroke="#f2c46b" stroke-dasharray="3 3"/><line x1="448" y1="280" x2="590" y2="280" stroke="#f2c46b" stroke-dasharray="3 3"/>
+   ${dim(578,120,578,280,'8 cm',590,200)}
+   <line x1="320" y1="200" x2="360" y2="200" stroke="#f2c46b" stroke-width="2"/><circle cx="320" cy="200" r="3" fill="#f2c46b"/>
+   <text x="320" y="264" text-anchor="middle" style="font:700 15px Atkinson Hyperlegible,sans-serif;fill:#f2c46b;pointer-events:none">Fenster r = 2 cm</text>
+   <text x="120" y="352" text-anchor="middle" class="lbl">Halbkreis d = 8 cm</text><text x="520" y="352" text-anchor="middle" class="lbl">Halbkreis d = 8 cm</text></g>
+  </svg>`;
+}
+function room5(){
+  const m=S.done['5m']!=null;const paint=new Set(m?['rect','L','R']:[]),light=new Set(m?['top','bot','arcL','arcR']:[]);let tool='paint';
+  $('#room').innerHTML=head(5)+`<div class="rgrid"><div class="fig card" id="f5"><canvas class="sky" id="sky5"></canvas><div class="lid" id="lid">${plateSVG()}</div></div><div class="panel">
+    <p class="story">Der Tresordeckel ist eine Bauplatte: ein Rechteck, 12 cm lang und 8 cm breit. An beiden 8-cm-Seiten sitzt außen ein Halbkreis mit d = 8 cm. In der Mitte ist ein rundes Sichtfenster mit r = 2 cm ausgeschnitten.</p>
+    <div class="task" id="t5a"><h3>1 · Markieren</h3>
+      <div class="tool"><button class="btn ghost" id="tPaint" aria-pressed="true">Pinsel</button><button class="btn ghost" id="tLight" aria-pressed="false">Leuchtstift</button></div>
+      <p style="margin:8px 0 0" id="tInfo"></p>
+      <button class="btn" id="chk5" style="margin-top:10px">Markierung prüfen</button><p class="fb" id="fb5" aria-live="polite"></p></div>
+    <div class="task${m?'':' off'}" id="t5b"><h3>2 · Bestellen</h3>
+      ${fld('5a','Lackfläche','cm²')}${fld('5b','Lichtband außen','cm')}</div>
+    ${hints()}
+  </div></div>`;
+  const svg=$('#lid svg'),info={paint:'<b>Pinsel:</b> Tippe alle Metallflächen an, die lackiert werden sollen.',light:'<b>Leuchtstift:</b> Tippe alle Randstücke an, an denen das Lichtband <b>außen</b> um die Platte läuft.'};
+  const sync=()=>{$$('#lid [data-reg]').forEach(e=>e.classList.toggle('on',paint.has(e.dataset.reg)));$$('#lid [data-seg]').forEach(e=>e.classList.toggle('on',light.has(e.dataset.seg)));
+    svg.classList.toggle('m-paint',tool==='paint');svg.classList.toggle('m-light',tool==='light');$('#tPaint').setAttribute('aria-pressed',tool==='paint');$('#tLight').setAttribute('aria-pressed',tool==='light');$('#tInfo').innerHTML=info[tool]};
+  $('#tPaint').onclick=()=>{tool='paint';sync()};$('#tLight').onclick=()=>{tool='light';sync()};
+  if(!m){$$('#lid [data-reg]').forEach(e=>e.onclick=()=>{const k=e.dataset.reg;paint.has(k)?paint.delete(k):paint.add(k);sync()});
+    $$('#lid [data-seg]').forEach(e=>e.onclick=()=>{const k=e.dataset.seg;light.has(k)?light.delete(k):light.add(k);sync()})}
+  sync();
+  const fb=$('#fb5');
+  $('#chk5').onclick=()=>{
+    const pOK=paint.size===3&&['rect','L','R'].every(k=>paint.has(k)),lOK=light.size===4&&['top','bot','arcL','arcR'].every(k=>light.has(k));
+    let msg=[];
+    if(paint.has('win'))msg.push('Pinsel: Das Fenster ist ausgeschnitten. Dort gibt es kein Metall zum Lackieren.');
+    else if(!pOK)msg.push('Pinsel: Es fehlt noch Metallfläche. Schau dir alle drei Teile der Platte an.');
+    if(light.has('win'))msg.push('Leuchtstift: Fahre mit dem Finger einmal außen um die Platte. Kommst du am Fenster vorbei?');
+    else if(light.has('lineL')||light.has('lineR'))msg.push('Leuchtstift: Die Linie zwischen Rechteck und Halbkreis liegt innen. Fahre außen herum: Kommst du dort vorbei?');
+    else if(!lOK)msg.push('Leuchtstift: Das Lichtband läuft einmal ganz außen herum. Es fehlen noch Stücke.');
+    if(pOK&&lOK){S.done['5m']='ok';save({done:S.done});fb.className='fb ok';fb.textContent='Richtig markiert! Jetzt bestellen.';$('#chk5').disabled=true;$('#t5b').classList.remove('off');lockMarks();$('#i5a').focus()}
+    else{fb.className='fb no';fb.innerHTML=(pOK?'Pinsel: richtig ✓<br>':'')+(lOK?'Leuchtstift: richtig ✓<br>':'')+msg.map(esc).join('<br>');$('#t5a').classList.remove('shake');void $('#t5a').offsetWidth;$('#t5a').classList.add('shake')}};
+  const lockMarks=()=>{$$('#lid [data-reg],#lid [data-seg]').forEach(e=>e.onclick=null);svg.style.pointerEvents='none'};
+  if(m){lockMarks();fb.className='fb ok';fb.textContent='Richtig markiert!';$('#chk5').disabled=true}
+  wire({
+    '5a':{t:p=>96+12*p,dec:2,alts:[[p=>96+16*p,'Hast du das Fenster abgezogen? Dort ist kein Metall.'],[p=>96+4*p,'Zwei Halbkreise sind zusammen ein ganzer Kreis.'],[p=>96+60*p,'Der Halbkreis hat d = 8 cm, also r = 4 cm.'],[p=>96-4*p,'Die zwei Halbkreise fehlen noch.'],[p=>96+8*p,'Hast du das Fenster abgezogen? Und: Zwei Halbkreise ergeben einen ganzen Kreis.'],[()=>96,'Das ist nur das Rechteck. Es fehlen die Halbkreise und das Fenster.']],gen:'Lackfläche = Rechteck + zwei Halbkreise − Fenster.'},
+    '5b':{t:p=>24+8*p,dec:2,alts:[[p=>24+12*p,'Fahre mit dem Finger einmal außen um die Platte. Kommst du am Fenster vorbei?'],[p=>40+8*p,'Die 8-cm-Linien liegen innen zwischen Rechteck und Halbkreis. Dort läuft kein Licht.'],[p=>24+4*p,'Zwei Halbkreisbögen sind zusammen ein ganzer Kreisumfang.'],[p=>24+16*p,'Der Halbkreis hat r = 4 cm. Umfang = 2 · r · π.'],[()=>40,'Das ist der Umfang des Rechtecks. An den Enden sind aber Halbkreise.']],gen:'Lichtband = zwei lange Seiten + zwei Halbkreisbögen.'}
+  },()=>{if(all(5)){$('#lid').classList.add('open');sky($('#sky5'));$('#sky5').classList.add('on');
+    finishRoom(5,'<p style="margin:0">Der Deckel fährt auf. Lack: 96 + 12π ≈ 133,70 cm². Lichtband: 24 + 8π ≈ 49,13 cm.</p>')}});
+  wireHints(['Zwei Halbkreise ergeben zusammen einen ganzen Kreis mit r = 4 cm.','Lack = Rechteck + Kreis − Fenster.<br>Licht = 2 lange Seiten + Kreisumfang (r = 4 cm).']);
+}
+function sky(cv){
+  const ctx=cv.getContext('2d'),W=cv.width=cv.clientWidth*devicePixelRatio,H=cv.height=cv.clientHeight*devicePixelRatio;
+  const st=Array.from({length:220},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.6+.3)*devicePixelRatio,p:Math.random()*6}));
+  const lines=[[.15,.3],[.25,.22],[.35,.28],[.42,.18],[.55,.25]].map(([a,b])=>[a*W,b*H]);
+  const f=t=>{if(!cv.isConnected)return;ctx.fillStyle='#0d0914';ctx.fillRect(0,0,W,H);
+    st.forEach(s=>{ctx.globalAlpha=.5+.5*Math.sin(t/700+s.p);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill()});
+    ctx.globalAlpha=.7;ctx.strokeStyle='#7fd6f2';ctx.lineWidth=1.5*devicePixelRatio;ctx.beginPath();lines.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+    ctx.globalAlpha=1;ctx.fillStyle='#f2c46b';lines.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,4*devicePixelRatio,0,7);ctx.fill()});
+    if(!reduce)requestAnimationFrame(f)};requestAnimationFrame(f);
+}
+
+/* ---------- Sternensaal ---------- */
+function room6(){
+  $('#room').innerHTML=`<div class="rhead"><span class="rno">Geschafft</span><h2>Das Planetarium ist gerettet!</h2></div>
+  <div class="rgrid"><div class="fig card" style="min-height:340px"><canvas class="sky on" id="sky6" style="opacity:1"></canvas>
+    <div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;font-family:'Saira Condensed',sans-serif;font-size:26px;font-weight:800;color:#f2c46b">Alle 5 Bauteile laufen. Die Vorführung kann beginnen.</div></div>
+  <div class="panel"><p class="story">Rad, Ersatzteile, Blende, Projektor und Tresordeckel sind repariert.</p>
+    <div class="task"><h3>Zusatzauftrag (freiwillig)</h3><p style="margin:0">„Jetzt soll auch das runde Sichtfenster ein Lichtband bekommen. Was ändert sich an eurer Bestellung?“</p>
+      ${fld('x1','Neue Länge des Lichtbands','cm')}
+      <div class="fld" id="fx2"><label>Ändert sich die Lackfläche?</label><div class="choices"><button type="button" class="chip-b" data-a="ja">Ja</button><button type="button" class="chip-b" data-a="nein">Nein</button></div><p class="fb" aria-live="polite"></p></div>
+    </div></div></div>`;
+  sky($('#sky6'));
+  wire({'x1':{t:p=>24+12*p,dec:2,ok:'Der Fensterrand kommt dazu: 2 · 2 · π = 4π ≈ 12,57 cm. Neu: 24 + 12π.',alts:[[p=>24+8*p,'Das ist das alte Lichtband. Der Fensterrand kommt noch dazu.'],[p=>4*p,'Das ist nur der Fensterrand. Zähle ihn zum alten Lichtband dazu.'],[p=>24+10*p,'Fensterrand: U = 2 · r · π mit r = 2 cm.'],[p=>24+16*p,'Fensterrand: r = 2 cm, also U = 4π.']],gen:'Altes Lichtband + Umfang des Fensters (r = 2 cm).'}},()=>save({extra:true}));
+  const f=$('#fx2'),fb=f.querySelector('.fb');
+  const ans=a=>{$$('#fx2 button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));
+    if(a==='nein'){fb.className='fb ok';fb.textContent='Richtig! Das Lichtband liegt nur am Rand. Die Fläche bleibt 96 + 12π cm².';S.done.x2='nein';save({done:S.done})}
+    else{fb.className='fb no';fb.textContent='Überlege: Ein Lichtband ist eine Linie. Verändert eine Linie die Metallfläche?'}};
+  $$('#fx2 button').forEach(b=>b.onclick=()=>ans(b.dataset.a)); if(S.done.x2)ans('nein');
+}
+
+/* ---------- Lehrkraft ---------- */
+let TCODE=null,showSol=false,teams=[],TPIN=null,pinTried=false;
+function gate(){
+  const v=$('#vTeacher');
+  v.innerHTML=`<div class="card" style="padding:clamp(18px,3vw,30px);max-width:520px;margin:0 auto"><h2 style="font-size:36px">Lehrkraft-Bereich</h2>
+    <p style="color:var(--mut);margin:6px 0 14px">Bitte gib deine Lehrkraft-PIN ein.</p>
+    <form id="pinF" style="display:flex;gap:8px;flex-wrap:wrap"><input id="pinI" type="password" autocomplete="current-password" aria-label="Lehrkraft-PIN" style="flex:1 1 180px"><button class="btn">Entsperren</button></form>
+    <p class="msg" id="pinM" aria-live="polite"></p><p style="font-size:14px;color:var(--mut);margin:0"><a href="#spiel" style="color:var(--cy)">Zur Team-Ansicht</a></p></div>`;
+  const tryPin=async(pin,silent)=>{const m=$('#pinM');if(!silent){m.style.color='var(--mut)';m.textContent='Prüfe …'}
+    const r=await sb.rpc('pin_pruefen',{p_pin:pin});
+    if(r.error){m.style.color='var(--bad)';m.textContent='Die PIN-Prüfung ist noch nicht eingerichtet. Führe lehrkraft-pin.sql in Supabase aus. ('+(r.error.message||'')+')';return}
+    if(r.data===true){TPIN=pin;LS.set('kt-pin',pin);renderTeacher()}else{LS.del('kt-pin');if(!silent){m.style.color='var(--bad)';m.textContent='PIN falsch.'}}};
+  $('#pinF').onsubmit=e=>{e.preventDefault();const p=$('#pinI').value.trim();if(p)tryPin(p)};
+  const saved=LS.get('kt-pin');if(saved&&!pinTried){pinTried=true;tryPin(saved,true)}else $('#pinI').focus();
+}
+function renderTeacher(){
+  const v=$('#vTeacher');v.hidden=false;
+  if(mode==='sb'&&sbState!=='err'&&!TPIN){gate();return}
+  if(TCODE&&mode!=='wait'){board();return}
+  const last=LS.get('kt-teacher');
+  const sync=mode==='wait'?`<div class="syncbox" id="sbox"><h3>Verbindung wird geprüft …</h3><p style="margin:0">Einen Moment. Das Spiel prüft, ob ein gemeinsamer Speicher verfügbar ist.</p></div>`
+   :mode==='sb'?(sbState==='err'?`<div class="syncbox warn"><h3 style="color:var(--bad)">Datenbank antwortet nicht</h3><p style="margin:0">Fehlermeldung: ${esc(sbMsg)}</p>
+     <p style="margin:8px 0 0;font-size:15px;color:var(--mut)">Prüfe in config.js die Adresse und den Schlüssel und ob setup.sql in Supabase ausgeführt wurde. Kostenlose Supabase-Projekte pausieren nach längerer Pause; im Supabase-Dashboard kannst du sie wieder starten.</p></div>`
+     :`<div class="syncbox ok"><h3 style="color:var(--cy)">Synchronisierung aktiv</h3><p style="margin:0">Das Lernportal speichert den Fortschritt getrennt nach Spielrunde und Team. Die Tafel sieht alle Geräte.${sbState==='checking'?' (Verbindung wird noch geprüft …)':''}</p>
+     <p style="margin:8px 0 0;color:var(--mut);font-size:15px">Die Teams brauchen kein Konto. Sie öffnen nur den Link.</p></div>`)
+   :mode==='db'?`<div class="syncbox ok"><h3 style="color:var(--cy)">Synchronisierung aktiv</h3><p style="margin:0">Fortschritt wird getrennt nach Spielrunde und Team gespeichert. Die Tafel sieht alle Geräte.</p>
+     <p style="margin:8px 0 0;color:var(--mut);font-size:15px">Voraussetzung: Jedes Team ist bei claude.ai angemeldet und hat Zugriff auf diesen Link. Wenn ein Team nicht speichern kann, fehlt ihm das Bearbeitungsrecht.</p></div>`
+   :`<div class="syncbox warn"><h3 style="color:var(--bad)">Achtung: Keine Übertragung zwischen Geräten</h3><p style="margin:0">Diese Umgebung bietet keinen gemeinsamen Speicher. Die Tafel zeigt nur Teams, die <b>in diesem Browser</b> spielen. Der Fortschritt bleibt nur auf dem jeweiligen Gerät.</p>
+     <p style="margin:8px 0 0;font-size:15px;color:var(--mut)">Mögliche Gründe: config.js fehlt oder ist noch nicht ausgefüllt, oder die Supabase-Bibliothek konnte nicht geladen werden (Internet?). Prüfe das und lade die Seite neu.</p></div>`;
+  v.innerHTML=`<div class="setup"><div>${sync}
+    <div class="card" style="padding:18px;margin-top:16px"><h3 style="font-size:26px">Spielrunde</h3>
+      <p style="margin:6px 0 12px;color:var(--mut)">Eröffne eine neue Runde. Die Teams öffnen denselben Link und geben den Spielcode ein.</p>
+      <button class="btn" id="tNew" ${mode==='wait'?'disabled':''}>Neue Spielrunde eröffnen</button>
+      <form id="tOpen" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><input id="tCode" placeholder="Code" maxlength="6" value="${esc(last||'')}" style="width:7em;text-transform:uppercase" aria-label="Bestehender Spielcode"><button class="btn ghost" ${mode==='wait'?'disabled':''}>Bestehende Runde öffnen</button></form>
+      <p class="msg" id="tMsg" aria-live="polite"></p></div></div>
+    <div class="card" style="padding:18px"><h3 style="font-size:26px">Ablauf (40–45 Min.)</h3>
+      <ol style="margin:8px 0 0;padding-left:1.2em;display:grid;gap:6px">
+        <li>Runde eröffnen. Code groß an der Tafel zeigen.</li><li>Diese Seite als Lesezeichen speichern. Für Schüler:innen gibt es keinen Knopf hierher.</li><li>Teams (1–2 Personen pro Gerät) öffnen den Link, wählen „Team“ und geben Code und Fantasienamen ein.</li>
+        <li>Jedes Team startet in Raum 1 und arbeitet im eigenen Tempo. Papier und Taschenrechner sind erlaubt.</li>
+        <li>„Wir brauchen Hilfe“ erscheint rot auf der Tafel.</li><li>Lösungen bleiben verdeckt, bis du sie zur Auswertung aufdeckst.</li>
+        <li>Zur Auswertung den Tresordeckel groß öffnen und Randstücke gemeinsam markieren.</li></ol></div></div>`;
+  if(mode==='wait')waitBtn('#sbox');
+  $('#tNew').onclick=async()=>{const m=$('#tMsg');m.textContent='';
+    try{let c=null;for(let k=0;k<8&&!c;k++){const x=Array.from({length:4},()=>'ACDEFHJKLMNPRTUVWXY34679'[Math.floor(Math.random()*24)]).join('');
+        if(await store.getSession(x))continue;
+        try{await store.createSession(x,{created:Date.now()});c=x}catch(err){if(err&&err.code==='23505')continue;throw err}}
+      if(!c)throw new Error('kein Code');TCODE=c;LS.set('kt-teacher',c);board()}
+    catch(e){m.textContent='Die Runde konnte nicht gespeichert werden. '+(mode==='sb'?'Prüfe die Datenbank (siehe Kasten oben).':'Prüfe, ob du angemeldet bist und die Seite bearbeiten darfst.')}};
+  $('#tOpen').onsubmit=async e=>{e.preventDefault();const c=$('#tCode').value.trim().toUpperCase(),m=$('#tMsg');if(!c)return;
+    try{if(await store.getSession(c)){TCODE=c;LS.set('kt-teacher',c);board()}else m.textContent='Diese Runde gibt es nicht.'}catch(err){m.textContent='Speicher nicht erreichbar.'}};
+}
+function board(){
+  const v=$('#vTeacher');
+  v.innerHTML=`<div class="tb-head"><div><div style="color:var(--mut)">Spielcode</div><div class="code">${esc(TCODE)}</div></div>
+    <div><div style="font-size:20px">Link öffnen → <b>Team</b> → Code und Teamnamen eingeben</div><div style="color:var(--mut)" id="tCount"></div>${mode==='local'?'<div style="color:var(--bad);font-weight:700">Nur dieses Gerät – keine Übertragung zwischen Geräten</div>':''}</div>
+    <div class="tb-tools"><button class="btn ghost" id="bFull">Vollbild</button><button class="btn ghost" id="bLid">Tresordeckel groß</button><button class="btn" id="bSol">Lösungen aufdecken</button><button class="btn ghost" id="bNew">Andere Runde</button><button class="btn ghost" id="bLock">Sperren</button></div></div>
+    <div class="tb-main"><div class="plan" id="plan">${ROOMS.map((t,i)=>`<div class="rm${i===5?' fin':''}" style="grid-area:r${i+1}"><span class="n">${i<5?'Raum '+(i+1):'Ziel'}</span><h3>${t}</h3><div class="chips" data-r="${i+1}"></div>
+      ${['d-r','d-r','d-b','d-l','d-l',''][i]?`<span class="door ${['d-r','d-r','d-b','d-l','d-l'][i]}"></span>`:''}</div>`).join('')}</div>
+    <div class="side"><div class="card"><h3 style="font-size:22px">Hilfe gewünscht</h3><div id="helpList"></div></div>
+      <div class="card" id="solBox" hidden><h3 style="font-size:22px">Lösungen</h3><table><tbody>
+       <tr><td>Raum 1</td><td class="num">100π ≈ 314,16 cm<br>100π ≈ 314,16 cm²</td></tr>
+       <tr><td>Raum 2</td><td class="num">d = 18 cm<br>r = 6 cm</td></tr>
+       <tr><td>Raum 3</td><td class="num">28π ≈ 87,96 cm²<br>7π ≈ 21,99 cm</td></tr>
+       <tr><td>Raum 4</td><td class="num">30π ≈ 94,25 cm²<br>5π ≈ 15,71 cm</td></tr>
+       <tr><td>Raum 5</td><td class="num">96 + 12π ≈ 133,70 cm²<br>24 + 8π ≈ 49,13 cm</td></tr>
+       <tr><td>Zusatz</td><td class="num">24 + 12π ≈ 61,70 cm<br>Lack bleibt gleich</td></tr></tbody></table></div></div></div>`;
+  $('#bFull').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen?.())?.catch?.(()=>{})};
+  $('#bSol').onclick=()=>{showSol=!showSol;$('#solBox').hidden=!showSol;$('#bSol').textContent=showSol?'Lösungen verdecken':'Lösungen aufdecken'};
+  if(showSol){$('#solBox').hidden=false;$('#bSol').textContent='Lösungen verdecken'}
+  $('#bLid').onclick=bigLid;
+  $('#bLock').onclick=()=>{unsubBoard&&unsubBoard();unsubBoard=null;TCODE=null;TPIN=null;LS.del('kt-pin');location.hash='#spiel'};
+  $('#bNew').onclick=()=>{unsubBoard&&unsubBoard();unsubBoard=null;TCODE=null;showSol=false;renderTeacher()};
+  unsubBoard&&unsubBoard();
+  unsubBoard=store.watchTeams(TCODE,list=>{teams=list.filter(t=>t&&t.name);drawBoard()},()=>{$('#tCount').textContent='Verbindung zur Tafel unterbrochen – Seite neu laden.'});
+  drawBoard();
+}
+function drawBoard(){
+  if(!$('#plan'))return;
+  const before={};$$('.chip').forEach(c=>before[c.dataset.id]=c.getBoundingClientRect());
+  $$('#plan .chips').forEach(c=>c.innerHTML='');
+  const sorted=[...teams].sort((a,b)=>String(a.name).localeCompare(String(b.name),'de'));
+  sorted.forEach(t=>{const r=Math.min(6,Math.max(1,+t.room||1)),box=$(`#plan .chips[data-r="${r}"]`);if(!box)return;
+    const ch=document.createElement('span');ch.className='chip'+(t.help?' help':'');ch.dataset.id=t.id;
+    const nm=document.createElement('span');nm.textContent=t.name;ch.append(nm);
+    if(r<6){const k=KEYS[r].filter(x=>t.done&&t.done[x]!=null).length;const i=document.createElement('i');i.textContent=`${k}/${KEYS[r].length}`;ch.append(i)}
+    if(t.help){const i=document.createElement('i');i.textContent='Hilfe!';i.style.color='#2a0f0b';ch.append(i)}
+    box.append(ch)});
+  if(!sorted.length){$('#plan .chips[data-r="1"]').innerHTML='<span style="color:var(--mut)">Noch kein Team beigetreten.</span>'}
+  $$('.chip').forEach(c=>{const b=before[c.dataset.id];if(!b||reduce)return;const a=c.getBoundingClientRect(),dx=b.left-a.left,dy=b.top-a.top;
+    if(Math.abs(dx)+Math.abs(dy)>2)c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:1100,easing:'ease-in-out'})});
+  const fin=sorted.filter(t=>+t.room>=6).length;$('#tCount').textContent=`${sorted.length} Team${sorted.length===1?'':'s'} · ${fin} fertig`;
+  const hl=$('#helpList'),hs=sorted.filter(t=>t.help);hl.innerHTML=hs.length?'':'<p style="color:var(--mut);margin:6px 0 0">Gerade niemand.</p>';
+  hs.forEach(t=>{const row=document.createElement('div');row.className='hrow';const s=document.createElement('span');s.textContent=`${t.name} · ${+t.room>=6?'Ziel':'Raum '+t.room}`;
+    const b=document.createElement('button');b.className='btn ghost';b.textContent='Erledigt';b.onclick=()=>store.updTeam(TCODE,t.id,{help:false}).catch(()=>{});row.append(s,b);hl.append(row)});
+}
+function bigLid(){
+  const o=$('#ov'),sel=new Set(),reg=new Set();o.hidden=false;
+  o.innerHTML=`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="font-size:34px;margin-right:auto">Der Tresordeckel</h2><span style="color:var(--mut)">Randstücke und Flächen antippen</span><button class="btn ghost" id="oClr">Alles zurücksetzen</button><button class="btn" id="oX">Schließen</button></div>
+    <div id="oFig" style="min-height:0;display:grid;place-items:center">${plateSVG()}</div><div class="read" id="oRead"></div>`;
+  const read=()=>{const s=(c,p)=>(c||!p?c:'')+(p?(c?' + ':'')+p+'π':'');
+    let c=0,p=0,names=[];sel.forEach(k=>{c+=SEG[k][1];p+=SEG[k][2];names.push(SEG[k][3])});
+    let ac=0,ap=0;reg.forEach(k=>{if(k==='rect'){ac+=96;ap-=4}else if(k==='win'){ap+=4}else ap+=8});
+    const A=ac||ap?`Fläche: ${ac}${ap?(ap<0?' − ':' + ')+Math.abs(ap)+'π':''} ≈ ${fmt(ac+ap*PI)} cm²`:'';
+    $('#oRead').innerHTML=(sel.size?`Rand: ${s(c,p)} ≈ ${fmt(c+p*PI)} cm`:'Tippe Randstücke an.')+(A?`<br><span style="color:var(--cu)">${A}</span>`:'');
+    $$('#oFig [data-seg]').forEach(e=>e.classList.toggle('on',sel.has(e.dataset.seg)));$$('#oFig [data-reg]').forEach(e=>e.classList.toggle('on',reg.has(e.dataset.reg)))};
+  $$('#oFig [data-seg]').forEach(e=>e.onclick=()=>{const k=e.dataset.seg;sel.has(k)?sel.delete(k):sel.add(k);read()});
+  $$('#oFig [data-reg]').forEach(e=>e.onclick=()=>{const k=e.dataset.reg;reg.has(k)?reg.delete(k):reg.add(k);read()});
+  $('#oClr').onclick=()=>{sel.clear();reg.clear();read()};$('#oX').onclick=()=>{o.hidden=true;o.innerHTML=''};
+  addEventListener('keydown',function k(e){if(e.key==='Escape'){o.hidden=true;o.innerHTML='';removeEventListener('keydown',k)}});
+  read();
+}
+
+if(!location.hash)history.replaceState(null,'','#spiel');
+route();
+(async()=>{
+  const cfg=window.PORTAL_CONFIG||{};
+  if(cfg.url&&cfg.key&&!/HIER/.test(cfg.url+cfg.key)&&window.supabase){
+    try{sb=window.supabase.createClient(cfg.url.trim(),cfg.key.trim());setMode('sb');
+      const r=await sb.from('runden').select('code').limit(1);
+      if(r.error){sbState='err';sbMsg=r.error.message||String(r.error);const p=$('#sync');p.className='pill warn';p.textContent='Datenbank-Fehler'}else sbState='ok';
+    }catch(e){sbState='err';sbMsg=String(e&&e.message||e)}
+    if(location.hash==='#lehrkraft'&&!TCODE)renderTeacher();return}
+  const t=setTimeout(()=>{if(mode==='wait'){$('#sync').textContent='Speicher antwortet nicht …';route()}},10000);
+  try{ if(window.claude&&typeof window.claude.use==='function'){db=await window.claude.use('db')} }catch(e){db=null}
+  clearTimeout(t); setMode(db?'db':'local');
+})();
+}
+</script>
+</body>
+</html>
