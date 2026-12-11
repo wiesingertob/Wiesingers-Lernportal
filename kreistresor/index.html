@@ -430,22 +430,22 @@ function roomRing(){
   const C=300,cy=200,RO=150,RI=90,ring=(r)=>`M${C+r},${cy} A${r},${r} 0 1 0 ${C-r},${cy} A${r},${r} 0 1 0 ${C+r},${cy} Z`;
   let bolts='';for(let k=0;k<8;k++){const a=k*PI/4;bolts+=`<circle cx="${(C+120*Math.cos(a)).toFixed(1)}" cy="${(cy+120*Math.sin(a)).toFixed(1)}" r="5" fill="#2a2034" stroke="#a493bd"/>`}
   const done=S.done.kr!=null;
-  const OPTS=[['a','(R − r) · (R − r) · π','Das wäre ein Kreis mit der Ringbreite als Radius. Der Ring ist aber viel größer.'],
-    ['b','R · R · π − r · r · π',''],
-    ['c','R · R · π + r · r · π','Das Loch ist ausgeschnitten. Es wird abgezogen, nicht dazugezählt.'],
-    ['d','2 · R · π − 2 · r · π','Das sind Umfänge, also Längen. Gesucht ist eine Fläche.']];
+  const OPTS=[['a','(r₁ − r₂) · (r₁ − r₂) · π','Das wäre ein Kreis mit der Ringbreite als Radius. Der Ring ist aber viel größer.'],
+    ['b','r₁ · r₁ · π − r₂ · r₂ · π',''],
+    ['c','r₁ · r₁ · π + r₂ · r₂ · π','Das Loch ist ausgeschnitten. Es wird abgezogen, nicht dazugezählt.'],
+    ['d','2 · r₁ · π − 2 · r₂ · π','Das sind Umfänge, also Längen. Gesucht ist eine Fläche.']];
   $('#room').innerHTML=head(5)+`<div class="rgrid"><div class="fig card" id="fR"><svg viewBox="0 0 640 400" id="rsvg" role="img" aria-label="Kreisring mit Außenradius 10 cm und Innenradius 6 cm">
     <circle class="lens" cx="${C}" cy="${cy}" r="${RI}" fill="#1d3a46"/>
     <path class="ringA" fill-rule="evenodd" d="${ring(RO)} ${ring(RI)}" fill="#5d4e72"/>${bolts}
     <circle class="edge" cx="${C}" cy="${cy}" r="${RO}" fill="none" stroke="#a493bd" stroke-width="3"/>
     <circle class="edge" cx="${C}" cy="${cy}" r="${RI}" fill="none" stroke="#a493bd" stroke-width="3"/>
     <circle cx="${C}" cy="${cy}" r="4" fill="#f2c46b"/>
-    ${dim(C,cy,(C+RO*Math.SQRT1_2).toFixed(1),(cy+RO*Math.SQRT1_2).toFixed(1),'R = 10 cm',466,330)}
-    ${dim(C,cy,C,cy-RI,'r = 6 cm',C,cy-45)}
+    ${dim(C,cy,(C+RO*Math.SQRT1_2).toFixed(1),(cy+RO*Math.SQRT1_2).toFixed(1),'r₁ = 10 cm',466,330)}
+    ${dim(C,cy,C,cy-RI,'r₂ = 6 cm',C,cy-45)}
     <text class="lbl" x="${C}" y="${cy+40}" text-anchor="middle">Linse</text>
-    <text class="lbl b" x="470" y="60">Metallring</text><text class="lbl" x="470" y="84">außen R = 10 cm</text><text class="lbl" x="470" y="106">innen r = 6 cm</text>
+    <text class="lbl b" x="470" y="60">Metallring</text><text class="lbl" x="470" y="84">außen r₁ = 10 cm</text><text class="lbl" x="470" y="106">innen r₂ = 6 cm</text>
   </svg></div><div class="panel">
-    <p class="story">Um die Linse des Projektors sitzt ein Metallring. Außen hat er den Radius R = 10 cm, innen ist ein Loch mit r = 6 cm.</p>
+    <p class="story">Um die Linse des Projektors sitzt ein Metallring. Der äußere Radius ist r₁ = 10 cm. Innen ist ein Loch mit dem Radius r₂ = 6 cm.</p>
     <div class="task" id="tRa"><h3>1 · Rechenweg wählen</h3><p style="margin:0">Wie bekommst du die Fläche des Rings?</p>
       <div class="opt" id="ringOpt">${OPTS.map(o=>`<button type="button" data-o="${o[0]}">${o[1]}</button>`).join('')}</div>
       <p class="fb" id="fbR" aria-live="polite"></p></div>
@@ -458,17 +458,17 @@ function roomRing(){
   const lock=()=>{$$('#ringOpt button').forEach(b=>{b.disabled=true;b.classList.toggle('right',b.dataset.o==='b')});fb.className='fb ok';fb.textContent='Richtig! Große Scheibe minus Loch.';$('#tRb').classList.remove('off')};
   if(done)lock();
   else $$('#ringOpt button').forEach(b=>b.onclick=()=>{const o=OPTS.find(x=>x[0]===b.dataset.o);
-    if(o[0]==='b'){S.done.kr='R² − r²';save({done:S.done});lock();fR.classList.add('hl-area');setTimeout(()=>fR.classList.remove('hl-area'),1600);$('#ika').focus()}
+    if(o[0]==='b'){S.done.kr='r₁² − r₂²';save({done:S.done});lock();fR.classList.add('hl-area');setTimeout(()=>fR.classList.remove('hl-area'),1600);$('#ika').focus()}
     else{b.classList.add('wrong');fb.className='fb no';fb.textContent=o[2];$('#tRa').classList.remove('shake');void $('#tRa').offsetWidth;$('#tRa').classList.add('shake')}});
   [['ka','hl-area'],['kb','hl-edge']].forEach(([k,c])=>{const f=$('#f'+k);
     const on=()=>{fR.classList.remove('hl-area','hl-edge');fR.classList.add(c)},off=()=>fR.classList.remove(c);
     f.addEventListener('focusin',on);f.addEventListener('focusout',off);f.addEventListener('pointerenter',on);f.addEventListener('pointerleave',off);f.addEventListener('click',on)});
   wire({
-    'ka':{t:p=>64*p,dec:2,alts:[[p=>16*p,'(R − r) ist nur die Ringbreite. Rechne: große Scheibe minus Loch.'],[p=>100*p,'Das ist die ganze große Scheibe. Das Loch fehlt noch.'],[p=>36*p,'Das ist nur das Loch. Gesucht ist das Metall rundherum.'],[p=>136*p,'Das Loch wird abgezogen, nicht dazugezählt.'],[()=>64,'Hast du π vergessen?'],[p=>8*p,'Das ist eine Länge. Gesucht ist die Fläche: R · R · π − r · r · π.'],[p=>256*p,'Nimm die Radien, nicht die Durchmesser.']],gen:'A = R · R · π − r · r · π. Rechne beide Kreise einzeln und ziehe ab.'},
-    'kb':{t:p=>32*p,dec:2,alts:[[p=>20*p,'Das ist nur der äußere Rand. Die Dichtung kommt innen und außen.'],[p=>12*p,'Das ist nur der innere Rand. Die Dichtung kommt innen und außen.'],[p=>8*p,'Beide Ränder bekommen eine Dichtung. Zähle die Umfänge zusammen, nicht abziehen.'],[p=>16*p,'Umfang = 2 · r · π. Die 2 fehlt.'],[p=>64*p,'Das ist die Fläche. Die Dichtung ist eine Länge.'],[()=>32,'Hast du π vergessen?']],gen:'Dichtung = Umfang außen + Umfang innen = 2 · R · π + 2 · r · π.'}
+    'ka':{t:p=>64*p,dec:2,alts:[[p=>16*p,'(r₁ − r₂) ist nur die Ringbreite. Rechne: große Scheibe minus Loch.'],[p=>100*p,'Das ist die ganze große Scheibe. Das Loch fehlt noch.'],[p=>36*p,'Das ist nur das Loch. Gesucht ist das Metall rundherum.'],[p=>136*p,'Das Loch wird abgezogen, nicht dazugezählt.'],[()=>64,'Hast du π vergessen?'],[p=>8*p,'Das ist eine Länge. Gesucht ist die Fläche: R · R · π − r · r · π.'],[p=>256*p,'Nimm die Radien, nicht die Durchmesser.']],gen:'A = r₁ · r₁ · π − r₂ · r₂ · π. Rechne beide Kreise einzeln und ziehe ab.'},
+    'kb':{t:p=>32*p,dec:2,alts:[[p=>20*p,'Das ist nur der äußere Rand. Die Dichtung kommt innen und außen.'],[p=>12*p,'Das ist nur der innere Rand. Die Dichtung kommt innen und außen.'],[p=>8*p,'Beide Ränder bekommen eine Dichtung. Zähle die Umfänge zusammen, nicht abziehen.'],[p=>16*p,'Umfang = 2 · r · π. Die 2 fehlt.'],[p=>64*p,'Das ist die Fläche. Die Dichtung ist eine Länge.'],[()=>32,'Hast du π vergessen?']],gen:'Dichtung = Umfang außen + Umfang innen = 2 · r₁ · π + 2 · r₂ · π.'}
   },()=>{if(all(5)){fR.classList.remove('hl-area','hl-edge');fR.classList.add('lit');
     finishRoom(5,'<p style="margin:0">Der Lichtring sitzt. Metall: 64π ≈ 201,06 cm². Dichtung: 32π ≈ 100,53 cm.</p>')}});
-  wireHints(['Stell dir eine große Scheibe vor. Aus der Mitte ist eine kleine Scheibe ausgeschnitten.','<span class="formula">A = R · R · π − r · r · π</span><br><span class="formula">Dichtung = 2 · R · π + 2 · r · π</span>']);
+  wireHints(['Stell dir eine große Scheibe vor. Aus der Mitte ist eine kleine Scheibe ausgeschnitten.','<span class="formula">A = r₁ · r₁ · π − r₂ · r₂ · π</span><br><span class="formula">Dichtung = 2 · r₁ · π + 2 · r₂ · π</span>']);
 }
 
 /* ---------- Raum 1 ---------- */
@@ -826,7 +826,7 @@ function board(){
        <tr><td>Raum 2</td><td class="num">d = 18 cm<br>r = 6 cm</td></tr>
        <tr><td>Raum 3</td><td class="num">28π ≈ 87,96 cm²<br>7π ≈ 21,99 cm</td></tr>
        <tr><td>Raum 4</td><td class="num">30π ≈ 94,25 cm²<br>5π ≈ 15,71 cm</td></tr>
-       <tr><td>Raum 5</td><td class="num">R²π − r²π<br>64π ≈ 201,06 cm²<br>32π ≈ 100,53 cm</td></tr>
+       <tr><td>Raum 5</td><td class="num">r₁²π − r₂²π<br>64π ≈ 201,06 cm²<br>32π ≈ 100,53 cm</td></tr>
        <tr><td>Raum 6</td><td class="num">96 + 12π ≈ 133,70 cm²<br>24 + 8π ≈ 49,13 cm</td></tr>
        <tr><td>Zusatz</td><td class="num">24 + 12π ≈ 61,70 cm<br>Lack bleibt gleich</td></tr></tbody></table></div></div></div>`;
   $('#bFull').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen?.())?.catch?.(()=>{})};
