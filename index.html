@@ -54,7 +54,16 @@ footer{color:var(--mut);font-size:14px;margin-top:40px}
     <div class="soon">Hier kommen weitere Spiele dazu.</div>
   </section>
 
+  <section id="lehr" hidden style="margin-top:32px;padding:20px;border:2px solid var(--cy);border-radius:18px">
+    <h2 style="font-size:30px">Lehrkraft-Bereich</h2>
+    <p style="margin:6px 0 12px;color:var(--mut)">Hier öffnest du die Tafel eines Spiels. Danach fragt das Spiel nach deiner PIN.</p>
+    <div class="btns"><a class="btn" href="kreistresor/#lehrkraft">Kreistresor: Tafel öffnen</a></div>
+  </section>
+
   <footer>Bitte nur Fantasienamen als Teamnamen verwenden. Es werden keine persönlichen Daten gespeichert.</footer>
 </div>
+<script>
+{const show=()=>{const l=/lehrkraft/i.test(location.hash),e=document.getElementById('lehr');e.hidden=!l;if(l)e.scrollIntoView()};show();addEventListener('hashchange',show)}
+</script>
 </body>
 </html>

@@ -313,7 +313,7 @@ function setMode(m){
 /* ---------- Routing ---------- */
 let unsubBoard=null,unsubTeam=null;
 function route(){
-  const teacher=location.hash==='#lehrkraft';
+  const teacher=/lehrkraft/i.test(location.hash);
   $('#navTeam').classList.toggle('on',!teacher);$('#navTeacher').hidden=!teacher;$('#navTeacher').classList.toggle('on',teacher);
   ['#vJoin','#vGame','#vTeacher'].forEach(s=>$(s).hidden=true);
   if(teacher){unsubTeam&&unsubTeam();unsubTeam=null;renderTeacher();return}
@@ -884,7 +884,7 @@ route();
       const r=await sb.from('runden').select('code').limit(1);
       if(r.error){sbState='err';sbMsg=r.error.message||String(r.error);const p=$('#sync');p.className='pill warn';p.textContent='Datenbank-Fehler'}else sbState='ok';
     }catch(e){sbState='err';sbMsg=String(e&&e.message||e)}
-    if(location.hash==='#lehrkraft'&&!TCODE)renderTeacher();return}
+    if(/lehrkraft/i.test(location.hash)&&!TCODE)renderTeacher();return}
   const t=setTimeout(()=>{if(mode==='wait'){$('#sync').textContent='Speicher antwortet nicht …';route()}},10000);
   try{ if(window.claude&&typeof window.claude.use==='function'){db=await window.claude.use('db')} }catch(e){db=null}
   clearTimeout(t); setMode(db?'db':'local');
